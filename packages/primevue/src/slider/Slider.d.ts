@@ -7,7 +7,7 @@
  * @module slider
  *
  */
-import type { DefineComponent, DesignToken, EmitFn, PassThrough } from '@primevue/core';
+import type { DefineComponent, DesignToken, EmitFn, HintedString, PassThrough } from '@primevue/core';
 import type { ComponentHooks } from '@primevue/core/basecomponent';
 import type { PassThroughOptions } from 'primevue/passthrough';
 
@@ -90,7 +90,7 @@ export interface SliderSlideEndEvent {
     /**
      * New value.
      */
-    value: number;
+    value: number | number[];
 }
 
 /**
@@ -123,7 +123,7 @@ export interface SliderProps {
      * Orientation of the slider.
      * @defaultValue horizontal
      */
-    orientation?: 'horizontal' | 'vertical' | undefined;
+    orientation?: HintedString<'horizontal' | 'vertical'> | undefined;
     /**
      * Step factor to increment/decrement the value.
      * @defaultValue 1
@@ -202,9 +202,9 @@ export interface SliderEmitsOptions {
     'value-change'(value: number | number[]): void;
     /**
      * Callback to invoke on value change.
-     * @param {number} value - New value
+     * @param {number | number[]} value - New value
      */
-    change(value: number): void;
+    change(value: number | number[]): void;
     /**
      * Callback to invoke when slide ends.
      * @param {SliderSlideEndEvent} event - Custom slide end event.

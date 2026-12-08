@@ -52,6 +52,10 @@ export interface MessagePassThroughOptions<T = any> {
      */
     root?: MessagePassThroughOptionType<T>;
     /**
+     * Used to pass attributes to the content wrapper DOM element.
+     */
+    contentWrapper?: MessagePassThroughOptionType<T>;
+    /**
      * Used to pass attributes to the content's DOM element.
      */
     content?: MessagePassThroughOptionType<T>;
@@ -159,12 +163,12 @@ export interface MessageProps {
     /**
      * Defines the size of the component.
      */
-    size?: 'small' | 'large' | undefined;
+    size?: HintedString<'small' | 'large'> | undefined;
     /**
      * Specifies the variant of the component.
      * @defaultValue undefined
      */
-    variant?: 'outlined' | 'simple' | undefined;
+    variant?: HintedString<'outlined' | 'simple'> | undefined;
 }
 
 /**

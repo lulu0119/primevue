@@ -8,7 +8,7 @@
                 </div>
             </div>
             <div class="px-5">
-                <IconField iconPosition="left">
+                <IconField>
                     <InputIcon class="pi pi-search"> </InputIcon>
                     <InputText v-model="search" placeholder="Search" class="w-full" />
                 </IconField>
@@ -203,7 +203,7 @@
                     label="Show more"
                     icon="pi pi-arrow-right"
                     iconPos="right"
-                    outlined
+                    variant="outlined"
                     class="w-full text-left"
                     :pt="{
                         root: {

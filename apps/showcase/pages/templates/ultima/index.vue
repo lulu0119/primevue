@@ -25,13 +25,12 @@ export default {
                         props: {
                             templateHeroData: {
                                 logo: markRaw(UltimaLogo),
-                                pattern: 'https://primefaces.org/cdn/primevue/images/templates/ultima/ultima-hero-pattern.png',
-                                description:
-                                    'A highly customizable premium application template featuring 4 menu modes, 13 themes, light and dark modes. Based on material design language, it is fully responsive, touch optimized, built with SASS, CSS3 and HTML5.',
+                                description: 'A highly customizable premium application template featuring 7 menu modes, various themes, light and dark modes based on Material Design.',
                                 dashboard1: 'https://primefaces.org/cdn/primevue/images/templates/ultima/ultima-hero-dashboard1.png',
                                 dashboard2: 'https://primefaces.org/cdn/primevue/images/templates/ultima/ultima-hero-dashboard2.png',
                                 liveHref: 'https://ultima.primevue.org',
                                 docHref: 'https://ultima.primevue.org/documentation',
+                                storeHref: 'https://primeui.store/templates/vue/ultima',
                                 pattern: {
                                     className: 'select-none absolute z-[6] opacity-75 w-[80rem] h-auto bottom-8 -left-64 md:-bottom-[26rem] md:-left-[22rem]',
                                     src: 'https://primefaces.org/cdn/primevue/images/templates/ultima/ultima-hero-pattern.png'
@@ -51,13 +50,13 @@ export default {
                                         title: 'Basic License',
                                         price: '$59',
                                         discount: '$39',
-                                        included: ['Non Commercial Usage', 'Single End Product, No Multi-Use', '1 Year Free Updates']
+                                        included: ['Non Commercial Usage', 'Single End Product, No Multi-Use', '1 Year Free Updates | $19 for +1 year']
                                     },
                                     {
                                         title: 'Extended License',
                                         price: '$590',
                                         discount: '$390',
-                                        included: ['Commercial Usage', 'Multiple End Products', '1 Year Free Updates']
+                                        included: ['Commercial Usage', 'Multiple End Products', '1 Year Free Updates | $190 for +1 year']
                                     }
                                 ]
                             }
@@ -77,7 +76,7 @@ export default {
                                 {
                                     id: 2,
                                     title: 'Component Themes',
-                                    description: 'Ultima offers 17 built-in component themes with dark and light options. Also if you wanna create your own theme you can do it by just defining couple SASS variables.',
+                                    description: '17 built-in theme colors for the Material Design preset.',
                                     src: 'https://primefaces.org/cdn/primevue/images/templates/ultima/features-animation-component-themes.png'
                                 },
                                 {
@@ -142,9 +141,9 @@ export default {
                             featuresData: [
                                 {
                                     id: 1,
-                                    title: 'PrimeFlex CSS Utilities',
-                                    description: 'PrimeFlex is a CSS utility library featuring various helpers such as a grid system, flexbox, spacing, elevation and more.',
-                                    src: 'https://primefaces.org/cdn/primevue/images/templates/apollo/features-animation-utilities.png'
+                                    title: 'Tailwind CSS',
+                                    description: 'The demo content is built with TailwindCSS, while the application shell uses custom CSS, offering flexibility and efficiency for responsive design.',
+                                    src: 'https://primefaces.org/cdn/primevue/images/templates/common/tailwind.png'
                                 },
                                 {
                                     id: 2,
@@ -168,11 +167,11 @@ export default {
                         },
                         slots: {
                             description2: `
-                    Fully compatible with <a href="https://primeblocks.org/">PrimeBlocks</a>, choose from the wide range of blocks and customize the way you like. Note that <a href="https://primeblocks.org/">PrimeBlocks</a> is not included in the
+                    Fully compatible with <a href="https://primeblocks.org/">PrimeBlocks</a>, choose from the wide range of blocks and customize the way you like. Note that PrimeBlocks is not included in the
                 template and requires a separate purchase.`,
                             description4: `
                                                     Ultima uses Figma as the design tool. It will be possible to download the Figma file after your purchase. You can
-                <a href="https://www.figma.com/file/ijQrxq13lxacgkb6XHlLxA/Preview-%7C-Ultima-2022?node-id=354%3A7715&t=gjWHprUDE5RJIg78-1">preview the Figma file</a> before the purchase. Note that PrimeVue UI components are excluded from the Ultima
+                <a href="https://www.figma.com/design/5eUk7EYGAjTFCIOSVpJxgS/Preview-%7C%C2%A0Ultima-%7C%C2%A03.0.0?node-id=0-1&t=WtPNbQrpbf9V2eTz-1">preview the Figma file</a> before the purchase. Note that PrimeVue UI components are excluded from the Ultima
                 Figma file as they are available in <PrimeVueNuxtLink to="/uikit">PrimeOne for Figma</PrimeVueNuxtLink> only.`
                         }
                     },

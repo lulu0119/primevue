@@ -1,5 +1,5 @@
 <template>
-    <span ref="container" :id="d_id" :class="cx('root')" :style="sx('root')" v-bind="ptmi('root')">
+    <span ref="container" :id="$id" :class="cx('root')" :style="sx('root')" :data-p="containerDataP" v-bind="ptmi('root')">
         <InputText
             v-if="!inline"
             :ref="inputRef"
@@ -14,12 +14,13 @@
             :invalid="invalid"
             :variant="variant"
             :fluid="fluid"
+            :required="required"
             :unstyled="unstyled"
             autocomplete="off"
             aria-autocomplete="none"
             aria-haspopup="dialog"
             :aria-expanded="overlayVisible"
-            :aria-controls="panelId"
+            :aria-controls="overlayVisible ? panelId : undefined"
             :aria-labelledby="ariaLabelledby"
             :aria-label="ariaLabel"
             inputmode="none"
@@ -31,8 +32,13 @@
             @focus="onFocus"
             @blur="onBlur"
             @keydown="onKeyDown"
+            :data-p-has-dropdown="showIcon && iconDisplay === 'button' && !inline"
+            :data-p-has-e-icon="showIcon && iconDisplay === 'input' && !inline"
             :pt="ptm('pcInputText')"
         />
+        <slot v-if="showClear && !inline" name="clearicon" :class="cx('clearIcon')" :clearCallback="onClearClick">
+            <TimesIcon ref="clearIcon" :class="[cx('clearIcon')]" @click="onClearClick" v-bind="ptm('clearIcon')" />
+        </slot>
         <slot v-if="showIcon && iconDisplay === 'button' && !inline" name="dropdownbutton" :toggleCallback="onButtonClick">
             <button
                 :class="cx('dropdown')"
@@ -51,14 +57,14 @@
             </button>
         </slot>
         <template v-else-if="showIcon && iconDisplay === 'input' && !inline">
-            <span v-if="$slots.inputicon || showIcon" :class="cx('inputIconContainer')" v-bind="ptm('inputIconContainer')">
+            <span v-if="$slots.inputicon || showIcon" :class="cx('inputIconContainer')" :data-p="inputIconDataP" v-bind="ptm('inputIconContainer')">
                 <slot name="inputicon" :class="cx('inputIcon')" :clickCallback="onButtonClick">
                     <component :is="icon ? 'i' : 'CalendarIcon'" :class="[icon, cx('inputIcon')]" @click="onButtonClick" v-bind="ptm('inputicon')" />
                 </slot>
             </span>
         </template>
         <Portal :appendTo="appendTo" :disabled="inline">
-            <transition name="p-connected-overlay" @enter="onOverlayEnter($event)" @after-enter="onOverlayEnterComplete" @after-leave="onOverlayAfterLeave" @leave="onOverlayLeave" v-bind="ptm('transition')">
+            <transition name="p-anchored-overlay" @enter="onOverlayEnter($event)" @after-enter="onOverlayEnterComplete" @after-leave="onOverlayAfterLeave" @leave="onOverlayLeave" v-bind="ptm('transition')">
                 <div
                     v-if="inline || overlayVisible"
                     :ref="overlayRef"
@@ -71,6 +77,7 @@
                     @click="onOverlayClick"
                     @keydown="onOverlayKeyDown"
                     @mouseup="onOverlayMouseUp"
+                    :data-p="panelDataP"
                     v-bind="ptm('panel')"
                 >
                     <template v-if="!timeOnly">
@@ -78,25 +85,27 @@
                             <div v-for="(month, groupIndex) of months" :key="month.month + month.year" :class="cx('calendar')" v-bind="ptm('calendar')">
                                 <div :class="cx('header')" v-bind="ptm('header')">
                                     <slot name="header"></slot>
-                                    <Button
-                                        v-show="groupIndex === 0"
-                                        :ref="previousButtonRef"
-                                        :class="cx('pcPrevButton')"
-                                        :disabled="disabled"
-                                        :aria-label="currentView === 'year' ? $primevue.config.locale.prevDecade : currentView === 'month' ? $primevue.config.locale.prevYear : $primevue.config.locale.prevMonth"
-                                        :unstyled="unstyled"
-                                        @click="onPrevButtonClick"
-                                        @keydown="onContainerButtonKeydown"
-                                        v-bind="navigatorButtonProps"
-                                        :pt="ptm('pcPrevButton')"
-                                        data-pc-group-section="navigator"
-                                    >
-                                        <template #icon="slotProps">
-                                            <slot name="previcon">
-                                                <component :is="prevIcon ? 'span' : 'ChevronLeftIcon'" :class="[prevIcon, slotProps.class]" v-bind="ptm('pcPrevButton')['icon']" />
-                                            </slot>
-                                        </template>
-                                    </Button>
+                                    <slot name="prevbutton" :actionCallback="(event) => onPrevButtonClick(event)" :keydownCallback="(event) => onContainerButtonKeydown(event)">
+                                        <Button
+                                            v-show="groupIndex === 0"
+                                            :ref="previousButtonRef"
+                                            :class="cx('pcPrevButton')"
+                                            :disabled="disabled"
+                                            :aria-label="currentView === 'year' ? $primevue.config.locale.prevDecade : currentView === 'month' ? $primevue.config.locale.prevYear : $primevue.config.locale.prevMonth"
+                                            :unstyled="unstyled"
+                                            @click="onPrevButtonClick"
+                                            @keydown="onContainerButtonKeydown"
+                                            v-bind="navigatorButtonProps"
+                                            :pt="ptm('pcPrevButton')"
+                                            data-pc-group-section="navigator"
+                                        >
+                                            <template #icon="slotProps">
+                                                <slot name="previcon">
+                                                    <component :is="prevIcon ? 'span' : 'ChevronLeftIcon'" :class="[prevIcon, slotProps.class]" v-bind="ptm('pcPrevButton')['icon']" />
+                                                </slot>
+                                            </template>
+                                        </Button>
+                                    </slot>
                                     <div :class="cx('title')" v-bind="ptm('title')">
                                         <template v-if="$primevue.config.locale.showMonthAfterYear">
                                             <button
@@ -158,25 +167,27 @@
                                             <slot name="decade" :years="yearPickerValues"> {{ yearPickerValues[0].value }} - {{ yearPickerValues[yearPickerValues.length - 1].value }} </slot>
                                         </span>
                                     </div>
-                                    <Button
-                                        v-show="numberOfMonths === 1 ? true : groupIndex === numberOfMonths - 1"
-                                        :ref="nextButtonRef"
-                                        :class="cx('pcNextButton')"
-                                        :disabled="disabled"
-                                        :aria-label="currentView === 'year' ? $primevue.config.locale.nextDecade : currentView === 'month' ? $primevue.config.locale.nextYear : $primevue.config.locale.nextMonth"
-                                        :unstyled="unstyled"
-                                        @click="onNextButtonClick"
-                                        @keydown="onContainerButtonKeydown"
-                                        v-bind="navigatorButtonProps"
-                                        :pt="ptm('pcNextButton')"
-                                        data-pc-group-section="navigator"
-                                    >
-                                        <template #icon="slotProps">
-                                            <slot name="nexticon">
-                                                <component :is="nextIcon ? 'span' : 'ChevronRightIcon'" :class="[nextIcon, slotProps.class]" v-bind="ptm('pcNextButton')['icon']" />
-                                            </slot>
-                                        </template>
-                                    </Button>
+                                    <slot name="nextbutton" :actionCallback="(event) => onNextButtonClick(event)" :keydownCallback="(event) => onContainerButtonKeydown(event)">
+                                        <Button
+                                            v-show="numberOfMonths === 1 ? true : groupIndex === numberOfMonths - 1"
+                                            :ref="nextButtonRef"
+                                            :class="cx('pcNextButton')"
+                                            :disabled="disabled"
+                                            :aria-label="currentView === 'year' ? $primevue.config.locale.nextDecade : currentView === 'month' ? $primevue.config.locale.nextYear : $primevue.config.locale.nextMonth"
+                                            :unstyled="unstyled"
+                                            @click="onNextButtonClick"
+                                            @keydown="onContainerButtonKeydown"
+                                            v-bind="navigatorButtonProps"
+                                            :pt="ptm('pcNextButton')"
+                                            data-pc-group-section="navigator"
+                                        >
+                                            <template #icon="slotProps">
+                                                <slot name="nexticon">
+                                                    <component :is="nextIcon ? 'span' : 'ChevronRightIcon'" :class="[nextIcon, slotProps.class]" v-bind="ptm('pcNextButton')['icon']" />
+                                                </slot>
+                                            </template>
+                                        </Button>
+                                    </slot>
                                 </div>
                                 <table v-if="currentView === 'date'" :class="cx('dayView')" role="grid" v-bind="ptm('dayView')">
                                     <thead v-bind="ptm('tableHeader')">
@@ -243,8 +254,7 @@
                                                             }
                                                         })
                                                     "
-                                                    :data-p-disabled="!date.selectable"
-                                                    :data-p-selected="isSelected(date)"
+                                                    :data-p="dayDataP(date)"
                                                     data-pc-group-section="tablebodycelllabel"
                                                 >
                                                     <slot name="date" :date="date">{{ date.day }}</slot>
@@ -312,218 +322,241 @@
                             </span>
                         </div>
                     </template>
-                    <div v-if="(showTime || timeOnly) && currentView === 'date'" :class="cx('timePicker')" v-bind="ptm('timePicker')">
+                    <div v-if="(showTime || timeOnly) && currentView === 'date'" :class="cx('timePicker')" :data-p="timePickerDataP" v-bind="ptm('timePicker')">
                         <div :class="cx('hourPicker')" v-bind="ptm('hourPicker')" data-pc-group-section="timepickerContainer">
-                            <Button
-                                :class="cx('pcIncrementButton')"
-                                :aria-label="$primevue.config.locale.nextHour"
-                                :unstyled="unstyled"
-                                @mousedown="onTimePickerElementMouseDown($event, 0, 1)"
-                                @mouseup="onTimePickerElementMouseUp($event)"
-                                @keydown="onContainerButtonKeydown"
-                                @mouseleave="onTimePickerElementMouseLeave()"
-                                @keydown.enter="onTimePickerElementMouseDown($event, 0, 1)"
-                                @keydown.space="onTimePickerElementMouseDown($event, 0, 1)"
-                                @keyup.enter="onTimePickerElementMouseUp($event)"
-                                @keyup.space="onTimePickerElementMouseUp($event)"
-                                v-bind="timepickerButtonProps"
-                                :pt="ptm('pcIncrementButton')"
-                                data-pc-group-section="timepickerbutton"
-                            >
-                                <template #icon="slotProps">
-                                    <slot name="incrementicon">
-                                        <component :is="incrementIcon ? 'span' : 'ChevronUpIcon'" :class="[incrementIcon, slotProps.class]" v-bind="ptm('pcIncrementButton')['icon']" data-pc-group-section="timepickerlabel" />
-                                    </slot>
-                                </template>
-                            </Button>
+                            <slot name="hourincrementbutton" :callbacks="hourIncrementCallbacks">
+                                <Button
+                                    :class="cx('pcIncrementButton')"
+                                    :aria-label="$primevue.config.locale.nextHour"
+                                    :unstyled="unstyled"
+                                    @mousedown="onTimePickerElementMouseDown($event, 0, 1)"
+                                    @mouseup="onTimePickerElementMouseUp($event)"
+                                    @keydown="onContainerButtonKeydown"
+                                    @mouseleave="onTimePickerElementMouseLeave()"
+                                    @keydown.enter="onTimePickerElementMouseDown($event, 0, 1)"
+                                    @keydown.space="onTimePickerElementMouseDown($event, 0, 1)"
+                                    @keyup.enter="onTimePickerElementMouseUp($event)"
+                                    @keyup.space="onTimePickerElementMouseUp($event)"
+                                    v-bind="timepickerButtonProps"
+                                    :pt="ptm('pcIncrementButton')"
+                                    data-pc-group-section="timepickerbutton"
+                                >
+                                    <template #icon="slotProps">
+                                        <slot name="incrementicon">
+                                            <component :is="incrementIcon ? 'span' : 'ChevronUpIcon'" :class="[incrementIcon, slotProps.class]" v-bind="ptm('pcIncrementButton')['icon']" data-pc-group-section="timepickerlabel" />
+                                        </slot>
+                                    </template>
+                                </Button>
+                            </slot>
                             <span v-bind="ptm('hour')" data-pc-group-section="timepickerlabel">{{ formattedCurrentHour }}</span>
-                            <Button
-                                :class="cx('pcDecrementButton')"
-                                :aria-label="$primevue.config.locale.prevHour"
-                                :unstyled="unstyled"
-                                @mousedown="onTimePickerElementMouseDown($event, 0, -1)"
-                                @mouseup="onTimePickerElementMouseUp($event)"
-                                @keydown="onContainerButtonKeydown"
-                                @mouseleave="onTimePickerElementMouseLeave()"
-                                @keydown.enter="onTimePickerElementMouseDown($event, 0, -1)"
-                                @keydown.space="onTimePickerElementMouseDown($event, 0, -1)"
-                                @keyup.enter="onTimePickerElementMouseUp($event)"
-                                @keyup.space="onTimePickerElementMouseUp($event)"
-                                v-bind="timepickerButtonProps"
-                                :pt="ptm('pcDecrementButton')"
-                                data-pc-group-section="timepickerbutton"
-                            >
-                                <template #icon="slotProps">
-                                    <slot name="decrementicon">
-                                        <component :is="decrementIcon ? 'span' : 'ChevronDownIcon'" :class="[decrementIcon, slotProps.class]" v-bind="ptm('pcDecrementButton')['icon']" data-pc-group-section="timepickerlabel" />
-                                    </slot>
-                                </template>
-                            </Button>
+                            <slot name="hourdecrementbutton" :callbacks="hourDecrementCallbacks">
+                                <Button
+                                    :class="cx('pcDecrementButton')"
+                                    :aria-label="$primevue.config.locale.prevHour"
+                                    :unstyled="unstyled"
+                                    @mousedown="onTimePickerElementMouseDown($event, 0, -1)"
+                                    @mouseup="onTimePickerElementMouseUp($event)"
+                                    @keydown="onContainerButtonKeydown"
+                                    @mouseleave="onTimePickerElementMouseLeave()"
+                                    @keydown.enter="onTimePickerElementMouseDown($event, 0, -1)"
+                                    @keydown.space="onTimePickerElementMouseDown($event, 0, -1)"
+                                    @keyup.enter="onTimePickerElementMouseUp($event)"
+                                    @keyup.space="onTimePickerElementMouseUp($event)"
+                                    v-bind="timepickerButtonProps"
+                                    :pt="ptm('pcDecrementButton')"
+                                    data-pc-group-section="timepickerbutton"
+                                >
+                                    <template #icon="slotProps">
+                                        <slot name="decrementicon">
+                                            <component :is="decrementIcon ? 'span' : 'ChevronDownIcon'" :class="[decrementIcon, slotProps.class]" v-bind="ptm('pcDecrementButton')['icon']" data-pc-group-section="timepickerlabel" />
+                                        </slot>
+                                    </template>
+                                </Button>
+                            </slot>
                         </div>
                         <div v-bind="ptm('separatorContainer')" data-pc-group-section="timepickerContainer">
                             <span v-bind="ptm('separator')" data-pc-group-section="timepickerlabel">{{ timeSeparator }}</span>
                         </div>
                         <div :class="cx('minutePicker')" v-bind="ptm('minutePicker')" data-pc-group-section="timepickerContainer">
-                            <Button
-                                :class="cx('pcIncrementButton')"
-                                :aria-label="$primevue.config.locale.nextMinute"
-                                :disabled="disabled"
-                                :unstyled="unstyled"
-                                @mousedown="onTimePickerElementMouseDown($event, 1, 1)"
-                                @mouseup="onTimePickerElementMouseUp($event)"
-                                @keydown="onContainerButtonKeydown"
-                                @mouseleave="onTimePickerElementMouseLeave()"
-                                @keydown.enter="onTimePickerElementMouseDown($event, 1, 1)"
-                                @keydown.space="onTimePickerElementMouseDown($event, 1, 1)"
-                                @keyup.enter="onTimePickerElementMouseUp($event)"
-                                @keyup.space="onTimePickerElementMouseUp($event)"
-                                v-bind="timepickerButtonProps"
-                                :pt="ptm('pcIncrementButton')"
-                                data-pc-group-section="timepickerbutton"
-                            >
-                                <template #icon="slotProps">
-                                    <slot name="incrementicon">
-                                        <component :is="incrementIcon ? 'span' : 'ChevronUpIcon'" :class="[incrementIcon, slotProps.class]" v-bind="ptm('pcIncrementButton')['icon']" data-pc-group-section="timepickerlabel" />
-                                    </slot>
-                                </template>
-                            </Button>
+                            <slot name="minuteincrementbutton" :callbacks="minuteIncrementCallbacks">
+                                <Button
+                                    :class="cx('pcIncrementButton')"
+                                    :aria-label="$primevue.config.locale.nextMinute"
+                                    :disabled="disabled"
+                                    :unstyled="unstyled"
+                                    @mousedown="onTimePickerElementMouseDown($event, 1, 1)"
+                                    @mouseup="onTimePickerElementMouseUp($event)"
+                                    @keydown="onContainerButtonKeydown"
+                                    @mouseleave="onTimePickerElementMouseLeave()"
+                                    @keydown.enter="onTimePickerElementMouseDown($event, 1, 1)"
+                                    @keydown.space="onTimePickerElementMouseDown($event, 1, 1)"
+                                    @keyup.enter="onTimePickerElementMouseUp($event)"
+                                    @keyup.space="onTimePickerElementMouseUp($event)"
+                                    v-bind="timepickerButtonProps"
+                                    :pt="ptm('pcIncrementButton')"
+                                    data-pc-group-section="timepickerbutton"
+                                >
+                                    <template #icon="slotProps">
+                                        <slot name="incrementicon">
+                                            <component :is="incrementIcon ? 'span' : 'ChevronUpIcon'" :class="[incrementIcon, slotProps.class]" v-bind="ptm('pcIncrementButton')['icon']" data-pc-group-section="timepickerlabel" />
+                                        </slot>
+                                    </template>
+                                </Button>
+                            </slot>
                             <span v-bind="ptm('minute')" data-pc-group-section="timepickerlabel">{{ formattedCurrentMinute }}</span>
-                            <Button
-                                :class="cx('pcDecrementButton')"
-                                :aria-label="$primevue.config.locale.prevMinute"
-                                :disabled="disabled"
-                                @mousedown="onTimePickerElementMouseDown($event, 1, -1)"
-                                @mouseup="onTimePickerElementMouseUp($event)"
-                                @keydown="onContainerButtonKeydown"
-                                @mouseleave="onTimePickerElementMouseLeave()"
-                                @keydown.enter="onTimePickerElementMouseDown($event, 1, -1)"
-                                @keydown.space="onTimePickerElementMouseDown($event, 1, -1)"
-                                @keyup.enter="onTimePickerElementMouseUp($event)"
-                                @keyup.space="onTimePickerElementMouseUp($event)"
-                                v-bind="timepickerButtonProps"
-                                :pt="ptm('pcDecrementButton')"
-                                data-pc-group-section="timepickerbutton"
-                            >
-                                <template #icon="slotProps">
-                                    <slot name="decrementicon">
-                                        <component :is="decrementIcon ? 'span' : 'ChevronDownIcon'" :class="[decrementIcon, slotProps.class]" v-bind="ptm('pcDecrementButton')['icon']" data-pc-group-section="timepickerlabel" />
-                                    </slot>
-                                </template>
-                            </Button>
+                            <slot name="minutedecrementbutton" :callbacks="minuteDecrementCallbacks">
+                                <Button
+                                    :class="cx('pcDecrementButton')"
+                                    :aria-label="$primevue.config.locale.prevMinute"
+                                    :disabled="disabled"
+                                    :unstyled="unstyled"
+                                    @mousedown="onTimePickerElementMouseDown($event, 1, -1)"
+                                    @mouseup="onTimePickerElementMouseUp($event)"
+                                    @keydown="onContainerButtonKeydown"
+                                    @mouseleave="onTimePickerElementMouseLeave()"
+                                    @keydown.enter="onTimePickerElementMouseDown($event, 1, -1)"
+                                    @keydown.space="onTimePickerElementMouseDown($event, 1, -1)"
+                                    @keyup.enter="onTimePickerElementMouseUp($event)"
+                                    @keyup.space="onTimePickerElementMouseUp($event)"
+                                    v-bind="timepickerButtonProps"
+                                    :pt="ptm('pcDecrementButton')"
+                                    data-pc-group-section="timepickerbutton"
+                                >
+                                    <template #icon="slotProps">
+                                        <slot name="decrementicon">
+                                            <component :is="decrementIcon ? 'span' : 'ChevronDownIcon'" :class="[decrementIcon, slotProps.class]" v-bind="ptm('pcDecrementButton')['icon']" data-pc-group-section="timepickerlabel" />
+                                        </slot>
+                                    </template>
+                                </Button>
+                            </slot>
                         </div>
                         <div v-if="showSeconds" :class="cx('separatorContainer')" v-bind="ptm('separatorContainer')" data-pc-group-section="timepickerContainer">
                             <span v-bind="ptm('separator')" data-pc-group-section="timepickerlabel">{{ timeSeparator }}</span>
                         </div>
                         <div v-if="showSeconds" :class="cx('secondPicker')" v-bind="ptm('secondPicker')" data-pc-group-section="timepickerContainer">
-                            <Button
-                                :class="cx('pcIncrementButton')"
-                                :aria-label="$primevue.config.locale.nextSecond"
-                                :disabled="disabled"
-                                :unstyled="unstyled"
-                                @mousedown="onTimePickerElementMouseDown($event, 2, 1)"
-                                @mouseup="onTimePickerElementMouseUp($event)"
-                                @keydown="onContainerButtonKeydown"
-                                @mouseleave="onTimePickerElementMouseLeave()"
-                                @keydown.enter="onTimePickerElementMouseDown($event, 2, 1)"
-                                @keydown.space="onTimePickerElementMouseDown($event, 2, 1)"
-                                @keyup.enter="onTimePickerElementMouseUp($event)"
-                                @keyup.space="onTimePickerElementMouseUp($event)"
-                                v-bind="timepickerButtonProps"
-                                :pt="ptm('pcIncrementButton')"
-                                data-pc-group-section="timepickerbutton"
-                            >
-                                <template #icon="slotProps">
-                                    <slot name="incrementicon">
-                                        <component :is="incrementIcon ? 'span' : 'ChevronUpIcon'" :class="[incrementIcon, slotProps.class]" v-bind="ptm('pcIncrementButton')['icon']" data-pc-group-section="timepickerlabel" />
-                                    </slot>
-                                </template>
-                            </Button>
+                            <slot name="secondincrementbutton" :callbacks="secondIncrementCallbacks">
+                                <Button
+                                    :class="cx('pcIncrementButton')"
+                                    :aria-label="$primevue.config.locale.nextSecond"
+                                    :disabled="disabled"
+                                    :unstyled="unstyled"
+                                    @mousedown="onTimePickerElementMouseDown($event, 2, 1)"
+                                    @mouseup="onTimePickerElementMouseUp($event)"
+                                    @keydown="onContainerButtonKeydown"
+                                    @mouseleave="onTimePickerElementMouseLeave()"
+                                    @keydown.enter="onTimePickerElementMouseDown($event, 2, 1)"
+                                    @keydown.space="onTimePickerElementMouseDown($event, 2, 1)"
+                                    @keyup.enter="onTimePickerElementMouseUp($event)"
+                                    @keyup.space="onTimePickerElementMouseUp($event)"
+                                    v-bind="timepickerButtonProps"
+                                    :pt="ptm('pcIncrementButton')"
+                                    data-pc-group-section="timepickerbutton"
+                                >
+                                    <template #icon="slotProps">
+                                        <slot name="incrementicon">
+                                            <component :is="incrementIcon ? 'span' : 'ChevronUpIcon'" :class="[incrementIcon, slotProps.class]" v-bind="ptm('pcIncrementButton')['icon']" data-pc-group-section="timepickerlabel" />
+                                        </slot>
+                                    </template>
+                                </Button>
+                            </slot>
                             <span v-bind="ptm('second')" data-pc-group-section="timepickerlabel">{{ formattedCurrentSecond }}</span>
-                            <Button
-                                :class="cx('pcDecrementButton')"
-                                :aria-label="$primevue.config.locale.prevSecond"
-                                :disabled="disabled"
-                                :unstyled="unstyled"
-                                @mousedown="onTimePickerElementMouseDown($event, 2, -1)"
-                                @mouseup="onTimePickerElementMouseUp($event)"
-                                @keydown="onContainerButtonKeydown"
-                                @mouseleave="onTimePickerElementMouseLeave()"
-                                @keydown.enter="onTimePickerElementMouseDown($event, 2, -1)"
-                                @keydown.space="onTimePickerElementMouseDown($event, 2, -1)"
-                                @keyup.enter="onTimePickerElementMouseUp($event)"
-                                @keyup.space="onTimePickerElementMouseUp($event)"
-                                v-bind="timepickerButtonProps"
-                                :pt="ptm('pcDecrementButton')"
-                                data-pc-group-section="timepickerbutton"
-                            >
-                                <template #icon="slotProps">
-                                    <slot name="decrementicon">
-                                        <component :is="decrementIcon ? 'span' : 'ChevronDownIcon'" :class="[decrementIcon, slotProps.class]" v-bind="ptm('pcDecrementButton')['icon']" data-pc-group-section="timepickerlabel" />
-                                    </slot>
-                                </template>
-                            </Button>
+                            <slot name="seconddecrementbutton" :callbacks="secondDecrementCallbacks">
+                                <Button
+                                    :class="cx('pcDecrementButton')"
+                                    :aria-label="$primevue.config.locale.prevSecond"
+                                    :disabled="disabled"
+                                    :unstyled="unstyled"
+                                    @mousedown="onTimePickerElementMouseDown($event, 2, -1)"
+                                    @mouseup="onTimePickerElementMouseUp($event)"
+                                    @keydown="onContainerButtonKeydown"
+                                    @mouseleave="onTimePickerElementMouseLeave()"
+                                    @keydown.enter="onTimePickerElementMouseDown($event, 2, -1)"
+                                    @keydown.space="onTimePickerElementMouseDown($event, 2, -1)"
+                                    @keyup.enter="onTimePickerElementMouseUp($event)"
+                                    @keyup.space="onTimePickerElementMouseUp($event)"
+                                    v-bind="timepickerButtonProps"
+                                    :pt="ptm('pcDecrementButton')"
+                                    data-pc-group-section="timepickerbutton"
+                                >
+                                    <template #icon="slotProps">
+                                        <slot name="decrementicon">
+                                            <component :is="decrementIcon ? 'span' : 'ChevronDownIcon'" :class="[decrementIcon, slotProps.class]" v-bind="ptm('pcDecrementButton')['icon']" data-pc-group-section="timepickerlabel" />
+                                        </slot>
+                                    </template>
+                                </Button>
+                            </slot>
                         </div>
                         <div v-if="hourFormat == '12'" :class="cx('separatorContainer')" v-bind="ptm('separatorContainer')" data-pc-group-section="timepickerContainer">
                             <span v-bind="ptm('separator')" data-pc-group-section="timepickerlabel">{{ timeSeparator }}</span>
                         </div>
                         <div v-if="hourFormat == '12'" :class="cx('ampmPicker')" v-bind="ptm('ampmPicker')">
-                            <Button
-                                :class="cx('pcIncrementButton')"
-                                :aria-label="$primevue.config.locale.am"
-                                :disabled="disabled"
-                                :unstyled="unstyled"
-                                @click="toggleAMPM($event)"
-                                @keydown="onContainerButtonKeydown"
-                                v-bind="timepickerButtonProps"
-                                :pt="ptm('pcIncrementButton')"
-                                data-pc-group-section="timepickerbutton"
-                            >
-                                <template #icon="slotProps">
-                                    <slot name="incrementicon" :class="cx('incrementIcon')">
-                                        <component :is="incrementIcon ? 'span' : 'ChevronUpIcon'" :class="[cx('incrementIcon'), slotProps.class]" v-bind="ptm('pcIncrementButton')['icon']" data-pc-group-section="timepickerlabel" />
-                                    </slot>
-                                </template>
-                            </Button>
+                            <slot name="ampmincrementbutton" :toggleCallback="(event) => toggleAMPM(event)" :keydownCallback="(event) => onContainerButtonKeydown(event)">
+                                <Button
+                                    :class="cx('pcIncrementButton')"
+                                    :aria-label="$primevue.config.locale.am"
+                                    :disabled="disabled"
+                                    :unstyled="unstyled"
+                                    @click="toggleAMPM($event)"
+                                    @keydown="onContainerButtonKeydown"
+                                    v-bind="timepickerButtonProps"
+                                    :pt="ptm('pcIncrementButton')"
+                                    data-pc-group-section="timepickerbutton"
+                                >
+                                    <template #icon="slotProps">
+                                        <slot name="incrementicon" :class="cx('incrementIcon')">
+                                            <component :is="incrementIcon ? 'span' : 'ChevronUpIcon'" :class="[cx('incrementIcon'), slotProps.class]" v-bind="ptm('pcIncrementButton')['icon']" data-pc-group-section="timepickerlabel" />
+                                        </slot>
+                                    </template>
+                                </Button>
+                            </slot>
                             <span v-bind="ptm('ampm')" data-pc-group-section="timepickerlabel">{{ pm ? $primevue.config.locale.pm : $primevue.config.locale.am }}</span>
-                            <Button
-                                :class="cx('pcDecrementButton')"
-                                :aria-label="$primevue.config.locale.pm"
-                                :disabled="disabled"
-                                @click="toggleAMPM($event)"
-                                @keydown="onContainerButtonKeydown"
-                                v-bind="timepickerButtonProps"
-                                :pt="ptm('pcDecrementButton')"
-                                data-pc-group-section="timepickerbutton"
-                            >
-                                <template #icon="slotProps">
-                                    <slot name="decrementicon" :class="cx('decrementIcon')">
-                                        <component :is="decrementIcon ? 'span' : 'ChevronDownIcon'" :class="[cx('decrementIcon'), slotProps.class]" v-bind="ptm('pcDecrementButton')['icon']" data-pc-group-section="timepickerlabel" />
-                                    </slot>
-                                </template>
-                            </Button>
+                            <slot name="ampmdecrementbutton" :toggleCallback="(event) => toggleAMPM(event)" :keydownCallback="(event) => onContainerButtonKeydown(event)">
+                                <Button
+                                    :class="cx('pcDecrementButton')"
+                                    :aria-label="$primevue.config.locale.pm"
+                                    :disabled="disabled"
+                                    @click="toggleAMPM($event)"
+                                    @keydown="onContainerButtonKeydown"
+                                    v-bind="timepickerButtonProps"
+                                    :pt="ptm('pcDecrementButton')"
+                                    data-pc-group-section="timepickerbutton"
+                                >
+                                    <template #icon="slotProps">
+                                        <slot name="decrementicon" :class="cx('decrementIcon')">
+                                            <component :is="decrementIcon ? 'span' : 'ChevronDownIcon'" :class="[cx('decrementIcon'), slotProps.class]" v-bind="ptm('pcDecrementButton')['icon']" data-pc-group-section="timepickerlabel" />
+                                        </slot>
+                                    </template>
+                                </Button>
+                            </slot>
                         </div>
                     </div>
                     <div v-if="showButtonBar" :class="cx('buttonbar')" v-bind="ptm('buttonbar')">
-                        <Button
-                            :label="todayLabel"
-                            @click="onTodayButtonClick($event)"
-                            :class="cx('pcTodayButton')"
-                            :unstyled="unstyled"
-                            @keydown="onContainerButtonKeydown"
-                            v-bind="todayButtonProps"
-                            :pt="ptm('pcTodayButton')"
-                            data-pc-group-section="button"
-                        />
-                        <Button
-                            :label="clearLabel"
-                            @click="onClearButtonClick($event)"
-                            :class="cx('pcClearButton')"
-                            :unstyled="unstyled"
-                            @keydown="onContainerButtonKeydown"
-                            v-bind="clearButtonProps"
-                            :pt="ptm('pcClearButton')"
-                            data-pc-group-section="button"
-                        />
+                        <slot name="buttonbar" :todayCallback="(event) => onTodayButtonClick(event)" :clearCallback="(event) => onClearButtonClick(event)">
+                            <slot name="todaybutton" :actionCallback="(event) => onTodayButtonClick(event)" :keydownCallback="(event) => onContainerButtonKeydown(event)">
+                                <Button
+                                    :label="todayLabel"
+                                    @click="onTodayButtonClick($event)"
+                                    :class="cx('pcTodayButton')"
+                                    :unstyled="unstyled"
+                                    @keydown="onContainerButtonKeydown"
+                                    v-bind="todayButtonProps"
+                                    :pt="ptm('pcTodayButton')"
+                                    data-pc-group-section="button"
+                                />
+                            </slot>
+                            <slot name="clearbutton" :actionCallback="(event) => onClearButtonClick(event)" :keydownCallback="(event) => onContainerButtonKeydown(event)">
+                                <Button
+                                    :label="clearLabel"
+                                    @click="onClearButtonClick($event)"
+                                    :class="cx('pcClearButton')"
+                                    :unstyled="unstyled"
+                                    @keydown="onContainerButtonKeydown"
+                                    v-bind="clearButtonProps"
+                                    :pt="ptm('pcClearButton')"
+                                    data-pc-group-section="button"
+                                />
+                            </slot>
+                        </slot>
                     </div>
                     <slot name="footer"></slot>
                 </div>
@@ -533,15 +566,17 @@
 </template>
 
 <script>
+import { cn } from '@primeuix/utils';
 import { absolutePosition, addStyle, find, findSingle, getAttribute, getFocusableElements, getIndex, getOuterWidth, isTouchDevice, relativePosition, setAttribute } from '@primeuix/utils/dom';
-import { localeComparator } from '@primeuix/utils/object';
+import { isDate, isEmpty, isNotEmpty, localeComparator } from '@primeuix/utils/object';
 import { ZIndex } from '@primeuix/utils/zindex';
-import { ConnectedOverlayScrollHandler, UniqueComponentId } from '@primevue/core/utils';
+import { ConnectedOverlayScrollHandler } from '@primevue/core/utils';
 import CalendarIcon from '@primevue/icons/calendar';
 import ChevronDownIcon from '@primevue/icons/chevrondown';
 import ChevronLeftIcon from '@primevue/icons/chevronleft';
 import ChevronRightIcon from '@primevue/icons/chevronright';
 import ChevronUpIcon from '@primevue/icons/chevronup';
+import TimesIcon from '@primevue/icons/times';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import OverlayEventBus from 'primevue/overlayeventbus';
@@ -563,6 +598,7 @@ export default {
     outsideClickListener: null,
     resizeListener: null,
     matchMediaListener: null,
+    matchMediaOrientationListener: null,
     overlay: null,
     input: null,
     previousButton: null,
@@ -572,7 +608,6 @@ export default {
     typeUpdate: false,
     data() {
         return {
-            d_id: this.id,
             currentMonth: null,
             currentYear: null,
             currentHour: null,
@@ -583,21 +618,29 @@ export default {
             overlayVisible: false,
             currentView: this.view,
             query: null,
-            queryMatches: false
+            queryMatches: false,
+            queryOrientation: null,
+            focusedDateIndex: 0,
+            rawValue: null
         };
     },
     watch: {
-        id: function (newValue) {
-            this.d_id = newValue || UniqueComponentId();
-        },
-        modelValue(newValue) {
-            this.updateCurrentMetaData();
+        modelValue: {
+            immediate: true,
+            handler(newValue) {
+                this.rawValue = typeof newValue === 'string' ? this.safeParse(newValue) : newValue;
+                this.updateCurrentMetaData();
 
-            if (!this.typeUpdate && !this.inline && this.input) {
-                this.input.value = this.inputFieldValue;
+                if (!this.typeUpdate && !this.inline && this.input) {
+                    this.input.value = this.formatValue(this.rawValue);
+                }
+
+                this.typeUpdate = false;
+
+                if (this.$refs.clearIcon?.$el?.style) {
+                    this.$refs.clearIcon.$el.style.display = isEmpty(newValue) ? 'none' : 'block';
+                }
             }
-
-            this.typeUpdate = false;
         },
         showTime() {
             this.updateCurrentMetaData();
@@ -638,9 +681,9 @@ export default {
         this.updateCurrentMetaData();
     },
     mounted() {
-        this.d_id = this.d_id || UniqueComponentId();
         this.createResponsiveStyle();
         this.bindMatchMediaListener();
+        this.bindMatchMediaOrientationListener();
 
         if (this.inline) {
             if (!this.disabled) {
@@ -649,6 +692,10 @@ export default {
             }
         } else {
             this.input.value = this.inputFieldValue;
+
+            if (this.$refs.clearIcon?.$el?.style) {
+                this.$refs.clearIcon.$el.style.display = !this.$filled ? 'none' : 'block';
+            }
         }
     },
     updated() {
@@ -674,6 +721,7 @@ export default {
         this.unbindOutsideClickListener();
         this.unbindResizeListener();
         this.unbindMatchMediaListener();
+        this.unbindMatchMediaOrientationListener();
 
         if (this.scrollHandler) {
             this.scrollHandler.destroy();
@@ -687,22 +735,15 @@ export default {
         this.overlay = null;
     },
     methods: {
-        isComparable() {
-            return this.d_value != null && typeof this.d_value !== 'string';
-        },
         isSelected(dateMeta) {
-            if (!this.isComparable()) {
-                return false;
-            }
-
-            if (this.d_value) {
+            if (this.rawValue) {
                 if (this.isSingleSelection()) {
-                    return this.isDateEquals(this.d_value, dateMeta);
+                    return this.isDateEquals(this.parseValueForComparison(this.rawValue), dateMeta);
                 } else if (this.isMultipleSelection()) {
                     let selected = false;
 
-                    for (let date of this.d_value) {
-                        selected = this.isDateEquals(date, dateMeta);
+                    for (let date of this.rawValue) {
+                        selected = this.isDateEquals(this.parseValueForComparison(date), dateMeta);
 
                         if (selected) {
                             break;
@@ -711,9 +752,14 @@ export default {
 
                     return selected;
                 } else if (this.isRangeSelection()) {
-                    if (this.d_value[1]) return this.isDateEquals(this.d_value[0], dateMeta) || this.isDateEquals(this.d_value[1], dateMeta) || this.isDateBetween(this.d_value[0], this.d_value[1], dateMeta);
-                    else {
-                        return this.isDateEquals(this.d_value[0], dateMeta);
+                    const start = this.parseValueForComparison(this.rawValue[0]);
+
+                    if (this.rawValue[1]) {
+                        const end = this.parseValueForComparison(this.rawValue[1]);
+
+                        return this.isDateEquals(start, dateMeta) || this.isDateEquals(end, dateMeta) || this.isDateBetween(start, end, dateMeta);
+                    } else {
+                        return this.isDateEquals(start, dateMeta);
                     }
                 }
             }
@@ -721,36 +767,45 @@ export default {
             return false;
         },
         isMonthSelected(month) {
-            if (!this.isComparable()) return false;
-
             if (this.isMultipleSelection()) {
-                return this.d_value.some((currentValue) => currentValue.getMonth() === month && currentValue.getFullYear() === this.currentYear);
+                return this.rawValue?.some((currentValue) => {
+                    const parsedDate = this.parseValueForComparison(currentValue);
+
+                    return parsedDate.getMonth() === month && parsedDate.getFullYear() === this.currentYear;
+                });
             } else if (this.isRangeSelection()) {
-                if (!this.d_value[1]) {
-                    return this.d_value[0]?.getFullYear() === this.currentYear && this.d_value[0]?.getMonth() === month;
+                const parsedStart = this.rawValue?.[0] ? this.parseValueForComparison(this.rawValue[0]) : null;
+                const parsedEnd = this.rawValue?.[1] ? this.parseValueForComparison(this.rawValue[1]) : null;
+
+                if (!parsedEnd) {
+                    return parsedStart?.getFullYear() === this.currentYear && parsedStart?.getMonth() === month;
                 } else {
                     const currentDate = new Date(this.currentYear, month, 1);
-                    const startDate = new Date(this.d_value[0].getFullYear(), this.d_value[0].getMonth(), 1);
-                    const endDate = new Date(this.d_value[1].getFullYear(), this.d_value[1].getMonth(), 1);
-
+                    const startDate = new Date(parsedStart.getFullYear(), parsedStart.getMonth(), 1);
+                    const endDate = new Date(parsedEnd.getFullYear(), parsedEnd.getMonth(), 1);
                     return currentDate >= startDate && currentDate <= endDate;
                 }
             } else {
-                return this.d_value.getMonth() === month && this.d_value.getFullYear() === this.currentYear;
+                return this.rawValue?.getMonth() === month && this.rawValue?.getFullYear() === this.currentYear;
             }
         },
         isYearSelected(year) {
-            if (!this.isComparable()) return false;
-
             if (this.isMultipleSelection()) {
-                return this.d_value.some((currentValue) => currentValue.getFullYear() === year);
+                return this.rawValue?.some((currentValue) => {
+                    const parsedDate = this.parseValueForComparison(currentValue);
+
+                    return parsedDate.getFullYear() === year;
+                });
             } else if (this.isRangeSelection()) {
-                const start = this.d_value[0] ? this.d_value[0].getFullYear() : null;
-                const end = this.d_value[1] ? this.d_value[1].getFullYear() : null;
+                const parsedStart = this.rawValue?.[0] ? this.parseValueForComparison(this.rawValue[0]) : null;
+                const parsedEnd = this.rawValue?.[1] ? this.parseValueForComparison(this.rawValue[1]) : null;
+
+                const start = parsedStart ? parsedStart.getFullYear() : null;
+                const end = parsedEnd ? parsedEnd.getFullYear() : null;
 
                 return start === year || end === year || (start < year && end > year);
             } else {
-                return this.d_value.getFullYear() === year;
+                return this.rawValue?.getFullYear() === year;
             }
         },
         isDateEquals(value, dateMeta) {
@@ -759,11 +814,13 @@ export default {
         },
         isDateBetween(start, end, dateMeta) {
             let between = false;
+            let parsedStart = this.parseValueForComparison(start);
+            let parsedEnd = this.parseValueForComparison(end);
 
-            if (start && end) {
+            if (parsedStart && parsedEnd) {
                 let date = new Date(dateMeta.year, dateMeta.month, dateMeta.day);
 
-                return start.getTime() <= date.getTime() && end.getTime() >= date.getTime();
+                return parsedStart.getTime() <= date.getTime() && parsedEnd.getTime() >= date.getTime();
             }
 
             return between;
@@ -874,13 +931,16 @@ export default {
             return validMin && validMax && validDate && validDay;
         },
         onOverlayEnter(el) {
-            const styles = !this.inline ? { position: 'absolute', top: '0', left: '0' } : undefined;
+            const styles = !this.inline ? { position: 'absolute', top: '0' } : undefined;
 
             addStyle(el, styles);
 
             if (this.autoZIndex) {
                 ZIndex.set('overlay', el, this.baseZIndex || this.$primevue.config.zIndex.overlay);
             }
+
+            // Issue: #7508
+            this.$attrSelector && el.setAttribute(this.$attrSelector, '');
 
             this.alignOverlay();
             this.$emit('show');
@@ -1075,8 +1135,29 @@ export default {
                 this.matchMediaListener = null;
             }
         },
+        bindMatchMediaOrientationListener() {
+            if (!this.matchMediaOrientationListener) {
+                const query = matchMedia(`(orientation: portrait)`);
+
+                this.queryOrientation = query;
+
+                this.matchMediaOrientationListener = () => {
+                    this.alignOverlay();
+                };
+
+                this.queryOrientation.addEventListener('change', this.matchMediaOrientationListener);
+            }
+        },
+        unbindMatchMediaOrientationListener() {
+            if (this.matchMediaOrientationListener) {
+                this.queryOrientation.removeEventListener('change', this.matchMediaOrientationListener);
+                this.queryOrientation = null;
+                this.matchMediaOrientationListener = null;
+            }
+        },
         isOutsideClicked(event) {
-            return !(this.$el.isSameNode(event.target) || this.isNavIconClicked(event) || this.$el.contains(event.target) || (this.overlay && this.overlay.contains(event.target)));
+            const composedPath = event.composedPath();
+            return !(this.$el.isSameNode(event.target) || this.isNavIconClicked(event) || composedPath.includes(this.$el) || composedPath.includes(this.overlay));
         },
         isNavIconClicked(event) {
             return (this.previousButton && (this.previousButton.isSameNode(event.target) || this.previousButton.contains(event.target))) || (this.nextButton && (this.nextButton.isSameNode(event.target) || this.nextButton.contains(event.target)));
@@ -1134,7 +1215,7 @@ export default {
         },
         onYearDropdownChange(value) {
             this.currentYear = parseInt(value);
-            this.$emit('year-change', { month: this.currentMonth + 1, year: this.currentYear });
+            this.$emit('year-change', { month: this.currentMonth, year: this.currentYear });
         },
         onDateSelect(event, dateMeta) {
             if (this.disabled || !dateMeta.selectable) {
@@ -1148,7 +1229,7 @@ export default {
             }
 
             if (this.isMultipleSelection() && this.isSelected(dateMeta)) {
-                let newValue = this.d_value.filter((date) => !this.isDateEquals(date, dateMeta));
+                let newValue = this.rawValue.filter((date) => !this.isDateEquals(this.parseValueForComparison(date), dateMeta));
 
                 this.updateModel(newValue);
             } else {
@@ -1180,7 +1261,7 @@ export default {
                 this.hourFormat === '12' && this.currentHour !== 12 && this.pm ? date.setHours(this.currentHour + 12) : date.setHours(this.currentHour);
 
                 date.setMinutes(this.currentMinute);
-                date.setSeconds(this.currentSecond);
+                date.setSeconds(this.showSeconds ? this.currentSecond : 0);
             }
 
             if (this.minDate && this.minDate > date) {
@@ -1202,22 +1283,23 @@ export default {
             if (this.isSingleSelection()) {
                 modelVal = date;
             } else if (this.isMultipleSelection()) {
-                modelVal = this.d_value ? [...this.d_value, date] : [date];
+                modelVal = this.rawValue ? [...this.rawValue, date] : [date];
             } else if (this.isRangeSelection()) {
-                if (this.d_value && this.d_value.length) {
-                    let startDate = this.d_value[0];
-                    let endDate = this.d_value[1];
-
+                if (this.rawValue && this.rawValue.length) {
+                    let startDate = this.parseValueForComparison(this.rawValue[0]);
+                    let endDate = this.rawValue[1];
                     if (!endDate && date.getTime() >= startDate.getTime()) {
                         endDate = date;
+                        this.focusedDateIndex = 1;
                     } else {
                         startDate = date;
                         endDate = null;
+                        this.focusedDateIndex = 0;
                     }
-
                     modelVal = [startDate, endDate];
                 } else {
                     modelVal = [date, null];
+                    this.focusedDateIndex = 0;
                 }
             }
 
@@ -1234,10 +1316,49 @@ export default {
             this.$emit('date-select', date);
         },
         updateModel(value) {
-            this.writeValue(value);
+            this.rawValue = value;
+
+            if (this.updateModelType === 'date') {
+                if (this.isSingleSelection()) {
+                    this.writeValue(value);
+                } else {
+                    let stringArrValue = null;
+
+                    if (Array.isArray(value)) {
+                        stringArrValue = value.map((date) => this.parseValueForComparison(date));
+                    }
+
+                    this.writeValue(stringArrValue);
+                }
+            } else if (this.updateModelType == 'string') {
+                if (this.isSingleSelection()) {
+                    this.writeValue(this.formatDateTime(value));
+                } else if (this.isMultipleSelection()) {
+                    let stringArrValue = null;
+
+                    if (Array.isArray(value)) {
+                        stringArrValue = value.map((date) => this.formatDateTime(date));
+                    }
+
+                    this.writeValue(stringArrValue);
+                } else if (this.isRangeSelection()) {
+                    let stringArrValue = null;
+
+                    if (Array.isArray(value)) {
+                        stringArrValue = value.map((date) => {
+                            if (date === null || date === undefined) {
+                                return null;
+                            }
+                            return typeof date === 'string' ? date : this.formatDateTime(date);
+                        });
+                    }
+
+                    this.writeValue(stringArrValue);
+                }
+            }
         },
         shouldSelectDate() {
-            if (this.isMultipleSelection()) return this.maxDateCount != null ? this.maxDateCount > (this.d_value ? this.d_value.length : 0) : true;
+            if (this.isMultipleSelection()) return this.maxDateCount != null ? this.maxDateCount > (this.rawValue ? this.rawValue.length : 0) : true;
             else return true;
         },
         isSingleSelection() {
@@ -1251,7 +1372,7 @@ export default {
         },
         formatValue(value) {
             if (typeof value === 'string') {
-                return this.dateFormat ? this.formatDate(new Date(value), this.dateFormat) : value;
+                return this.dateFormat ? (isNaN(new Date(value)) ? value : this.formatDate(new Date(value), this.dateFormat)) : value;
             }
 
             let formattedValue = '';
@@ -1262,7 +1383,7 @@ export default {
                         formattedValue = this.formatDateTime(value);
                     } else if (this.isMultipleSelection()) {
                         for (let i = 0; i < value.length; i++) {
-                            let dateAsString = this.formatDateTime(value[i]);
+                            let dateAsString = typeof value[i] === 'string' ? this.formatDateTime(this.parseValueForComparison(value[i])) : this.formatDateTime(value[i]);
 
                             formattedValue += dateAsString;
 
@@ -1272,8 +1393,8 @@ export default {
                         }
                     } else if (this.isRangeSelection()) {
                         if (value && value.length) {
-                            let startDate = value[0];
-                            let endDate = value[1];
+                            let startDate = this.parseValueForComparison(value[0]);
+                            let endDate = this.parseValueForComparison(value[1]);
 
                             formattedValue = this.formatDateTime(startDate);
 
@@ -1292,7 +1413,7 @@ export default {
         formatDateTime(date) {
             let formattedValue = null;
 
-            if (date) {
+            if (isDate(date) && isNotEmpty(date)) {
                 if (this.timeOnly) {
                     formattedValue = this.formatTime(date);
                 } else {
@@ -1302,6 +1423,8 @@ export default {
                         formattedValue += ' ' + this.formatTime(date);
                     }
                 }
+            } else if (this.updateModelType === 'string') {
+                formattedValue = date;
             }
 
             return formattedValue;
@@ -1462,6 +1585,31 @@ export default {
         onTimePickerElementMouseLeave() {
             this.clearTimePickerTimer();
         },
+        onTimePickerElementKeyDown(event, type, direction) {
+            switch (event.code) {
+                case 'Enter':
+                case 'NumpadEnter':
+                case 'Space':
+                    if (this.isEnabled()) {
+                        this.repeat(event, null, type, direction);
+                        event.preventDefault();
+                    }
+                    break;
+            }
+        },
+        onTimePickerElementKeyUp(event) {
+            switch (event.code) {
+                case 'Enter':
+                case 'NumpadEnter':
+                case 'Space':
+                    if (this.isEnabled()) {
+                        this.clearTimePickerTimer();
+                        this.updateModelTime();
+                        event.preventDefault();
+                    }
+                    break;
+            }
+        },
         repeat(event, interval, type, direction) {
             let i = interval || 500;
 
@@ -1499,15 +1647,15 @@ export default {
             return hours;
         },
         validateTime(hour, minute, second, pm) {
-            let value = this.isComparable() ? this.d_value : this.viewDate;
+            let value = this.viewDate;
             const convertedHour = this.convertTo24Hour(hour, pm);
 
             if (this.isRangeSelection()) {
-                value = this.d_value[1] || this.d_value[0];
+                value = this.rawValue ? this.rawValue[1] || this.rawValue[0] : value;
             }
 
             if (this.isMultipleSelection()) {
-                value = this.d_value[this.d_value.length - 1];
+                value = this.rawValue ? this.rawValue[this.rawValue.length - 1] : value;
             }
 
             const valueDateString = value ? value.toDateString() : null;
@@ -1635,14 +1783,14 @@ export default {
         },
         updateModelTime() {
             this.timePickerChange = true;
-            let value = this.isComparable() ? this.d_value : this.viewDate;
+            let value = this.viewDate;
 
             if (this.isRangeSelection()) {
-                value = this.d_value[1] || this.d_value[0];
+                value = this.rawValue ? this.rawValue[this.focusedDateIndex] || this.rawValue[0] : value;
             }
 
             if (this.isMultipleSelection()) {
-                value = this.d_value[this.d_value.length - 1];
+                value = this.rawValue ? this.rawValue[this.rawValue.length - 1] : value;
             }
 
             value = value ? new Date(value.getTime()) : new Date();
@@ -1658,12 +1806,17 @@ export default {
             value.setSeconds(this.currentSecond);
 
             if (this.isRangeSelection()) {
-                if (this.d_value[1]) value = [this.d_value[0], value];
-                else value = [value, null];
+                if (this.rawValue && this.focusedDateIndex === 1 && this.rawValue[1]) {
+                    value = [this.rawValue[0], value];
+                } else if (this.rawValue && this.focusedDateIndex === 0) {
+                    value = [value, this.rawValue[1]];
+                } else {
+                    value = [value, null];
+                }
             }
 
             if (this.isMultipleSelection()) {
-                value = [...this.d_value.slice(0, -1), value];
+                value = this.rawValue ? [...this.rawValue.slice(0, -1), value] : [value];
             }
 
             this.updateModel(value);
@@ -1701,7 +1854,7 @@ export default {
             } else {
                 this.currentYear = year.value;
                 this.currentView = 'month';
-                this.$emit('year-change', { month: this.currentMonth + 1, year: this.currentYear });
+                this.$emit('year-change', { month: this.currentMonth, year: this.currentYear });
             }
 
             setTimeout(this.updateFocus, 0);
@@ -1713,7 +1866,13 @@ export default {
             this.currentYear = viewDate.getFullYear();
 
             if (this.showTime || this.timeOnly) {
-                this.updateCurrentTimeMeta(viewDate);
+                let timeDate = viewDate;
+
+                if (this.isRangeSelection() && this.rawValue && this.rawValue[this.focusedDateIndex]) {
+                    timeDate = this.rawValue[this.focusedDateIndex];
+                }
+
+                this.updateCurrentTimeMeta(timeDate);
             }
         },
         isValidSelection(value) {
@@ -1764,19 +1923,40 @@ export default {
 
             return value;
         },
+        safeParse(value) {
+            try {
+                return this.parseValue(value);
+            } catch (e) {
+                const date = new Date(value);
+
+                return !isNaN(date.getTime()) ? (this.isSingleSelection() ? date : [date]) : null;
+            }
+        },
+        parseValueForComparison(value) {
+            if (typeof value === 'string') {
+                const parsedValue = this.parseValue(value);
+
+                return this.isSingleSelection() ? parsedValue : parsedValue[0];
+            }
+
+            return value;
+        },
         parseDateTime(text) {
             let date;
-            let parts = text.split(' ');
+            const amLabel = this.$primevue.config.locale.am;
+            const pmLabel = this.$primevue.config.locale.pm;
+            const ampmPattern = `${amLabel}|${pmLabel}|am|pm`;
+            let parts = text.match(new RegExp(`(?:(.+?) )?(\\d{2}:\\d{2}(?::\\d{2})?)(?:\\s+(${ampmPattern}))?`, 'i'));
 
             if (this.timeOnly) {
                 date = new Date();
-                this.populateTime(date, parts[0], parts[1]);
+                this.populateTime(date, parts[2], parts[3]);
             } else {
                 const dateFormat = this.datePattern;
 
                 if (this.showTime) {
-                    date = this.parseDate(parts[0], dateFormat);
-                    this.populateTime(date, parts[1], parts[2]);
+                    date = this.parseDate(parts[1], dateFormat);
+                    this.populateTime(date, parts[2], parts[3]);
                 } else {
                     date = this.parseDate(text, dateFormat);
                 }
@@ -1789,7 +1969,7 @@ export default {
                 throw 'Invalid Time';
             }
 
-            this.pm = ampm === this.$primevue.config.locale.pm || ampm === this.$primevue.config.locale.pm.toLowerCase();
+            this.pm = ampm.toLowerCase() === this.$primevue.config.locale.pm.toLowerCase() || ampm.toLowerCase() === 'pm';
             let time = this.parseTime(timeString);
 
             value.setHours(time.hour);
@@ -1985,7 +2165,7 @@ export default {
                 day = doy;
 
                 do {
-                    dim = this.getDaysCountInMonth(year, month - 1);
+                    dim = this.getDaysCountInMonth(month - 1, year);
 
                     if (day <= dim) {
                         break;
@@ -2017,6 +2197,7 @@ export default {
             return Math.floor(Math.round((time - checkDate.getTime()) / 86400000) / 7) + 1;
         },
         onDateCellKeydown(event, date, groupIndex) {
+            event.preventDefault();
             const cellContent = event.currentTarget;
             const cell = cellContent.parentElement;
 
@@ -2458,8 +2639,11 @@ export default {
                 if (this.navigationState.button) {
                     this.initFocusableCell();
 
-                    if (this.navigationState.backward) this.previousButton.focus();
-                    else this.nextButton.focus();
+                    if (this.navigationState.backward) {
+                        this.previousButton && this.previousButton.focus();
+                    } else {
+                        this.nextButton && this.nextButton.focus();
+                    }
                 } else {
                     if (this.navigationState.backward) {
                         let cells;
@@ -2525,6 +2709,10 @@ export default {
             if (cell) {
                 cell.tabIndex = '0';
 
+                if (!this.preventFocus && this.overlay && !this.overlay.contains(document.activeElement)) {
+                    cell.focus();
+                }
+
                 this.preventFocus = false;
             }
         },
@@ -2546,19 +2734,23 @@ export default {
                             if (this.timeOnly) {
                                 focusableElements[0].focus();
                             } else {
-                                let spanIndex = null;
+                                let elementIndex = focusableElements.findIndex((el) => el.tagName === 'SPAN');
 
-                                for (let i = 0; i < focusableElements.length; i++) {
-                                    if (focusableElements[i].tagName === 'SPAN') {
-                                        spanIndex = i;
-                                        break;
-                                    }
+                                if (elementIndex === -1) {
+                                    elementIndex = focusableElements.findIndex((el) => el.tagName === 'BUTTON');
                                 }
 
-                                focusableElements[spanIndex].focus();
+                                if (elementIndex !== -1) {
+                                    focusableElements[elementIndex].focus();
+                                } else {
+                                    focusableElements[0].focus();
+                                }
                             }
-                        } else if (focusedIndex === focusableElements.length - 1) focusableElements[0].focus();
-                        else focusableElements[focusedIndex + 1].focus();
+                        } else if (focusedIndex === focusableElements.length - 1) {
+                            focusableElements[0].focus();
+                        } else {
+                            focusableElements[focusedIndex + 1].focus();
+                        }
                     }
                 }
             }
@@ -2586,11 +2778,15 @@ export default {
                 this.selectionStart = this.input.selectionStart;
                 this.selectionEnd = this.input.selectionEnd;
 
+                if (this.$refs.clearIcon?.$el?.style) {
+                    this.$refs.clearIcon.$el.style.display = isEmpty(event.target.value) ? 'none' : 'block';
+                }
+
                 let value = this.parseValue(event.target.value);
 
                 if (this.isValidSelection(value)) {
                     this.typeUpdate = true;
-                    this.updateModel(value);
+                    this.updateModel(this.updateModelType === 'string' ? this.formatValue(value) : value);
                     this.updateCurrentMetaData();
                 }
             } catch (err) {
@@ -2617,7 +2813,11 @@ export default {
             this.formField.onBlur?.();
 
             this.focused = false;
-            event.target.value = this.formatValue(this.d_value);
+            event.target.value = this.formatValue(this.rawValue);
+
+            if (this.$refs.clearIcon?.$el?.style) {
+                this.$refs.clearIcon.$el.style.display = isEmpty(event.target.value) ? 'none' : 'block';
+            }
         },
         onKeyDown(event) {
             if (event.code === 'ArrowDown' && this.overlay) {
@@ -2628,6 +2828,7 @@ export default {
                 if (this.overlayVisible) {
                     this.overlayVisible = false;
                     event.preventDefault();
+                    event.stopPropagation();
                 }
             } else if (event.code === 'Tab') {
                 if (this.overlay) {
@@ -2671,6 +2872,10 @@ export default {
         getYear(month) {
             return this.currentView === 'month' ? this.currentYear : month.year;
         },
+        onClearClick() {
+            this.updateModel(null);
+            this.overlayVisible = false;
+        },
         onOverlayClick(event) {
             event.stopPropagation();
 
@@ -2687,6 +2892,7 @@ export default {
                     if (!this.inline) {
                         this.input.focus();
                         this.overlayVisible = false;
+                        event.stopPropagation();
                     }
 
                     break;
@@ -2745,15 +2951,38 @@ export default {
                 this.responsiveStyleElement.remove();
                 this.responsiveStyleElement = null;
             }
+        },
+        dayDataP(date) {
+            return cn({
+                today: date.today,
+                'other-month': date.otherMonth,
+                selected: this.isSelected(date),
+                disabled: !date.selectable
+            });
         }
     },
     computed: {
         viewDate() {
-            let propValue = this.d_value;
+            let propValue = this.rawValue;
 
             if (propValue && Array.isArray(propValue)) {
                 if (this.isRangeSelection()) {
-                    propValue = this.inline ? propValue[0] : propValue[1] || propValue[0];
+                    if (propValue.length === 0) {
+                        propValue = null;
+                    } else if (propValue.length === 1) {
+                        propValue = propValue[0];
+                    } else {
+                        const start = this.parseValueForComparison(propValue[0]);
+                        let lastVisibleMonth = new Date(start.getFullYear(), start.getMonth() + this.numberOfMonths, 1);
+
+                        if (!propValue[1] || propValue[1] < lastVisibleMonth) {
+                            propValue = propValue[0];
+                        } else {
+                            const end = this.parseValueForComparison(propValue[1]);
+
+                            propValue = new Date(end.getFullYear(), end.getMonth() - this.numberOfMonths + 1, 1);
+                        }
+                    }
                 } else if (this.isMultipleSelection()) {
                     propValue = propValue[propValue.length - 1];
                 }
@@ -2776,7 +3005,7 @@ export default {
             }
         },
         inputFieldValue() {
-            return this.formatValue(this.d_value);
+            return this.formatValue(this.rawValue);
         },
         months() {
             let months = [];
@@ -2806,13 +3035,26 @@ export default {
                         for (let j = prevMonthDaysLength - firstDay + 1; j <= prevMonthDaysLength; j++) {
                             let prev = this.getPreviousMonthAndYear(month, year);
 
-                            week.push({ day: j, month: prev.month, year: prev.year, otherMonth: true, today: this.isToday(today, j, prev.month, prev.year), selectable: this.isSelectable(j, prev.month, prev.year, true) });
+                            week.push({
+                                day: j,
+                                month: prev.month,
+                                year: prev.year,
+                                otherMonth: true,
+                                today: this.isToday(today, j, prev.month, prev.year),
+                                selectable: this.isSelectable(j, prev.month, prev.year, true)
+                            });
                         }
 
                         let remainingDaysLength = 7 - week.length;
 
                         for (let j = 0; j < remainingDaysLength; j++) {
-                            week.push({ day: dayNo, month: month, year: year, today: this.isToday(today, dayNo, month, year), selectable: this.isSelectable(dayNo, month, year, false) });
+                            week.push({
+                                day: dayNo,
+                                month: month,
+                                year: year,
+                                today: this.isToday(today, dayNo, month, year),
+                                selectable: this.isSelectable(dayNo, month, year, false)
+                            });
                             dayNo++;
                         }
                     } else {
@@ -2829,7 +3071,13 @@ export default {
                                     selectable: this.isSelectable(dayNo - daysLength, next.month, next.year, true)
                                 });
                             } else {
-                                week.push({ day: dayNo, month: month, year: year, today: this.isToday(today, dayNo, month, year), selectable: this.isSelectable(dayNo, month, year, false) });
+                                week.push({
+                                    day: dayNo,
+                                    month: month,
+                                    year: year,
+                                    today: this.isToday(today, dayNo, month, year),
+                                    selectable: this.isSelectable(dayNo, month, year, false)
+                                });
                             }
 
                             dayNo++;
@@ -2899,7 +3147,10 @@ export default {
             };
 
             for (let i = 0; i <= 11; i++) {
-                monthPickerValues.push({ value: this.$primevue.config.locale.monthNamesShort[i], selectable: isSelectableMonth(i) });
+                monthPickerValues.push({
+                    value: this.$primevue.config.locale.monthNamesShort[i],
+                    selectable: isSelectableMonth(i)
+                });
             }
 
             return monthPickerValues;
@@ -2954,8 +3205,86 @@ export default {
         switchViewButtonDisabled() {
             return this.numberOfMonths > 1 || this.disabled;
         },
+        isClearIconVisible() {
+            return this.showClear && this.rawValue != null && !this.disabled;
+        },
         panelId() {
-            return this.d_id + '_panel';
+            return this.$id + '_panel';
+        },
+        containerDataP() {
+            return cn({
+                fluid: this.$fluid
+            });
+        },
+        panelDataP() {
+            return cn({
+                inline: this.inline,
+                ['portal-' + this.appendTo]: 'portal-' + this.appendTo
+            });
+        },
+        inputIconDataP() {
+            return cn({
+                [this.size]: this.size
+            });
+        },
+        timePickerDataP() {
+            return cn({
+                'time-only': this.timeOnly
+            });
+        },
+        hourIncrementCallbacks() {
+            return {
+                mousedown: (event) => this.onTimePickerElementMouseDown(event, 0, 1),
+                mouseup: (event) => this.onTimePickerElementMouseUp(event),
+                mouseleave: () => this.onTimePickerElementMouseLeave(),
+                keydown: (event) => this.onTimePickerElementKeyDown(event, 0, 1),
+                keyup: (event) => this.onTimePickerElementKeyUp(event)
+            };
+        },
+        hourDecrementCallbacks() {
+            return {
+                mousedown: (event) => this.onTimePickerElementMouseDown(event, 0, -1),
+                mouseup: (event) => this.onTimePickerElementMouseUp(event),
+                mouseleave: () => this.onTimePickerElementMouseLeave(),
+                keydown: (event) => this.onTimePickerElementKeyDown(event, 0, -1),
+                keyup: (event) => this.onTimePickerElementKeyUp(event)
+            };
+        },
+        minuteIncrementCallbacks() {
+            return {
+                mousedown: (event) => this.onTimePickerElementMouseDown(event, 1, 1),
+                mouseup: (event) => this.onTimePickerElementMouseUp(event),
+                mouseleave: () => this.onTimePickerElementMouseLeave(),
+                keydown: (event) => this.onTimePickerElementKeyDown(event, 1, 1),
+                keyup: (event) => this.onTimePickerElementKeyUp(event)
+            };
+        },
+        minuteDecrementCallbacks() {
+            return {
+                mousedown: (event) => this.onTimePickerElementMouseDown(event, 1, -1),
+                mouseup: (event) => this.onTimePickerElementMouseUp(event),
+                mouseleave: () => this.onTimePickerElementMouseLeave(),
+                keydown: (event) => this.onTimePickerElementKeyDown(event, 1, -1),
+                keyup: (event) => this.onTimePickerElementKeyUp(event)
+            };
+        },
+        secondIncrementCallbacks() {
+            return {
+                mousedown: (event) => this.onTimePickerElementMouseDown(event, 2, 1),
+                mouseup: (event) => this.onTimePickerElementMouseUp(event),
+                mouseleave: () => this.onTimePickerElementMouseLeave(),
+                keydown: (event) => this.onTimePickerElementKeyDown(event, 2, 1),
+                keyup: (event) => this.onTimePickerElementKeyUp(event)
+            };
+        },
+        secondDecrementCallbacks() {
+            return {
+                mousedown: (event) => this.onTimePickerElementMouseDown(event, 2, -1),
+                mouseup: (event) => this.onTimePickerElementMouseUp(event),
+                mouseleave: () => this.onTimePickerElementMouseLeave(),
+                keydown: (event) => this.onTimePickerElementKeyDown(event, 2, -1),
+                keyup: (event) => this.onTimePickerElementKeyUp(event)
+            };
         }
     },
     components: {
@@ -2966,7 +3295,8 @@ export default {
         ChevronLeftIcon,
         ChevronRightIcon,
         ChevronUpIcon,
-        ChevronDownIcon
+        ChevronDownIcon,
+        TimesIcon
     },
     directives: {
         ripple: Ripple

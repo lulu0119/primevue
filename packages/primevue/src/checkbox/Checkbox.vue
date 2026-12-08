@@ -1,6 +1,7 @@
 <template>
-    <div :class="cx('root')" v-bind="getPTOptions('root')" :data-p-checked="checked" :data-p-indeterminate="d_indeterminate || undefined" :data-p-disabled="disabled">
+    <div :class="cx('root')" v-bind="getPTOptions('root')" :data-p-checked="checked" :data-p-indeterminate="d_indeterminate || undefined" :data-p-disabled="disabled" :data-p="dataP">
         <input
+            ref="input"
             :id="inputId"
             type="checkbox"
             :class="[cx('input'), inputClass]"
@@ -15,22 +16,22 @@
             :aria-labelledby="ariaLabelledby"
             :aria-label="ariaLabel"
             :aria-invalid="invalid || undefined"
-            :aria-checked="d_indeterminate ? 'mixed' : undefined"
             @focus="onFocus"
             @blur="onBlur"
             @change="onChange"
             v-bind="getPTOptions('input')"
         />
-        <div :class="cx('box')" v-bind="getPTOptions('box')">
-            <slot name="icon" :checked="checked" :indeterminate="d_indeterminate" :class="cx('icon')">
-                <CheckIcon v-if="checked" :class="cx('icon')" v-bind="getPTOptions('icon')" />
-                <MinusIcon v-else-if="d_indeterminate" :class="cx('icon')" v-bind="getPTOptions('icon')" />
+        <div :class="cx('box')" v-bind="getPTOptions('box')" :data-p="dataP">
+            <slot name="icon" :checked="checked" :indeterminate="d_indeterminate" :class="cx('icon')" :data-p="dataP">
+                <CheckIcon v-if="checked" :class="cx('icon')" v-bind="getPTOptions('icon')" :data-p="dataP" />
+                <MinusIcon v-else-if="d_indeterminate" :class="cx('icon')" v-bind="getPTOptions('icon')" :data-p="dataP" />
             </slot>
         </div>
     </div>
 </template>
 
 <script>
+import { cn } from '@primeuix/utils';
 import { contains, equals } from '@primeuix/utils/object';
 import CheckIcon from '@primevue/icons/check';
 import MinusIcon from '@primevue/icons/minus';
@@ -54,7 +55,15 @@ export default {
     watch: {
         indeterminate(newValue) {
             this.d_indeterminate = newValue;
-        }
+
+            this.updateIndeterminate();
+        },
+    },
+    mounted() {
+        this.updateIndeterminate();
+    },
+    updated() {
+        this.updateIndeterminate();
     },
     methods: {
         getPTOptions(key) {
@@ -95,6 +104,11 @@ export default {
         onBlur(event) {
             this.$emit('blur', event);
             this.formField.onBlur?.(event);
+        },
+        updateIndeterminate() {
+            if (this.$refs.input) {
+                this.$refs.input.indeterminate = this.d_indeterminate;
+            }
         }
     },
     computed: {
@@ -105,6 +119,15 @@ export default {
             const value = this.$pcCheckboxGroup ? this.$pcCheckboxGroup.d_value : this.d_value;
 
             return this.d_indeterminate ? false : this.binary ? value === this.trueValue : contains(this.value, value);
+        },
+        dataP() {
+            return cn({
+                invalid: this.$invalid,
+                checked: this.checked,
+                disabled: this.disabled,
+                filled: this.$variant === 'filled',
+                [this.size]: this.size
+            });
         }
     },
     components: {

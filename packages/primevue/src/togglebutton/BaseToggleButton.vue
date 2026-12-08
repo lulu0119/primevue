@@ -16,10 +16,6 @@ export default {
             type: String,
             default: 'No'
         },
-        iconPos: {
-            type: String,
-            default: 'left'
-        },
         readonly: {
             type: Boolean,
             default: false
@@ -38,6 +34,10 @@ export default {
         },
         size: {
             type: String,
+            default: null
+        },
+        fluid: {
+            type: Boolean,
             default: null
         }
     },

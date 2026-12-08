@@ -9,7 +9,7 @@ const KeyFilter = BaseKeyFilter.extend('keyfilter', {
 
         target.$_pkeyfilterModifier = this.getModifiers(options);
 
-        if (typeof options.value) {
+        if (options.value !== undefined) {
             target.$_pkeyfilterPattern = options.value?.pattern || options.value;
             target.$_pkeyfilterValidateOnly = options.value?.validateOnly || false;
         }
@@ -26,7 +26,7 @@ const KeyFilter = BaseKeyFilter.extend('keyfilter', {
         target.$_pkeyfilterModifier = this.getModifiers(options);
         this.unbindEvents(el, options);
 
-        if (typeof options.value) {
+        if (options.value !== undefined) {
             target.$_pkeyfilterPattern = options.value?.pattern || options.value;
             target.$_pkeyfilterValidateOnly = options.value?.validateOnly || false;
         }
@@ -38,14 +38,14 @@ const KeyFilter = BaseKeyFilter.extend('keyfilter', {
     },
     DEFAULT_PATTERNS: {
         pint: /[\d]/,
-        int: /[\d\-]/,
-        pnum: /[\d\.]/,
-        money: /[\d\.\s,]/,
-        num: /[\d\-\.]/,
+        int: /[\d-]/,
+        pnum: /[\d.]/,
+        money: /[\d.\s,]/,
+        num: /[\d-.]/,
         hex: /[0-9a-f]/i,
-        email: /[a-z0-9_\.\-@]/i,
+        email: /[a-z0-9_.-@]/i,
         alpha: /[a-z_]/i,
-        alphanum: /[a-z0-9_]/i
+        alphanum: /[a-z0-9_]/
     },
     methods: {
         getTarget(el) {
@@ -53,7 +53,7 @@ const KeyFilter = BaseKeyFilter.extend('keyfilter', {
         },
         getModifiers(options) {
             if (options.modifiers && Object.keys(options.modifiers).length) {
-                return Object.keys(options.modifiers)[Object.keys.length - 1];
+                return Object.keys(options.modifiers)[Object.keys(options.modifiers).length - 1];
             }
 
             return '';
@@ -64,16 +64,45 @@ const KeyFilter = BaseKeyFilter.extend('keyfilter', {
         bindEvents(el) {
             el.$_keyfilterKeydownEvent = (event) => this.onKeydown(event, el);
             el.$_keyfilterPasteEvent = (event) => this.onPaste(event, el);
+            el.$_keyfilterInputEvent = (event) => this.onInput(event, el);
+            el.$_keyfilterCompositionStartEvent = (event) => this.onCompositionStart(event, el);
+            el.$_keyfilterCompositionEndEvent = (event) => this.onCompositionEnd(event, el);
 
             el.addEventListener('keypress', el.$_keyfilterKeydownEvent);
             el.addEventListener('paste', el.$_keyfilterPasteEvent);
+            el.addEventListener('input', el.$_keyfilterInputEvent);
+            el.addEventListener('compositionstart', el.$_keyfilterCompositionStartEvent);
+            el.addEventListener('compositionend', el.$_keyfilterCompositionEndEvent);
         },
         unbindEvents(el) {
             el.removeEventListener('keypress', el.$_keyfilterKeydownEvent);
             el.removeEventListener('paste', el.$_keyfilterPasteEvent);
+            el.removeEventListener('input', el.$_keyfilterInputEvent);
+            el.removeEventListener('compositionstart', el.$_keyfilterCompositionStartEvent);
+            el.removeEventListener('compositionend', el.$_keyfilterCompositionEndEvent);
 
             el.$_keyfilterKeydownEvent = null;
             el.$_keyfilterPasteEvent = null;
+            el.$_keyfilterInputEvent = null;
+            el.$_keyfilterCompositionStartEvent = null;
+            el.$_keyfilterCompositionEndEvent = null;
+        },
+        onCompositionStart(event, target) {
+            target.$_pkeyfilterComposing = true;
+        },
+        onCompositionEnd(event, target) {
+            target.$_pkeyfilterComposing = false;
+            this.onInput(event, target);
+        },
+        onInput(event, target) {
+            if (target.$_pkeyfilterComposing) return;
+
+            const regex = this.getRegex(target);
+
+            if (regex && !regex.test(target.value)) {
+                // remove invalid character e.g. ~ "
+                target.value = target.value.slice(0, -1);
+            }
         },
         onKeydown(event, target) {
             if (event.ctrlKey || event.altKey || event.metaKey || event.key === 'Tab') {
@@ -89,7 +118,7 @@ const KeyFilter = BaseKeyFilter.extend('keyfilter', {
             let testKey = `${event.key}`;
 
             if (target.$_pkeyfilterValidateOnly) {
-                testKey = `${event.target.value}${event.key}`;
+                testKey = `${target.value.substring(0, target.selectionStart)}${event.key}${target.value.substring(target.selectionEnd)}`;
             }
 
             if (!regex.test(testKey)) {
@@ -105,22 +134,22 @@ const KeyFilter = BaseKeyFilter.extend('keyfilter', {
             }
 
             const clipboard = event.clipboardData.getData('text');
-            let testKey = '';
 
-            // loop over each letter pasted and if any fail prevent the paste
-            [...clipboard].forEach((c) => {
-                if (target.$_pkeyfilterValidateOnly) {
-                    testKey += c;
-                } else {
-                    testKey = c;
-                }
+            if (target.$_pkeyfilterValidateOnly) {
+                const newValue = `${target.value.substring(0, target.selectionStart)}${clipboard}${target.value.substring(target.selectionEnd)}`;
 
-                if (!regex.test(testKey)) {
+                if (!regex.test(newValue)) {
                     event.preventDefault();
-
-                    return false;
                 }
-            });
+            } else {
+                for (let i = 0; i < clipboard.length; i++) {
+                    if (!regex.test(clipboard[i])) {
+                        event.preventDefault();
+
+                        return;
+                    }
+                }
+            }
         }
     }
 });

@@ -82,7 +82,7 @@ export interface DatePickerResponsiveOptions {
 
 /**
  * Custom DatePicker month change event.
- * @see {@link DatePickerEmitsOptions['month-change']]}
+ * @see {@link DatePickerEmitsOptions['month-change']}
  */
 export interface DatePickerMonthChangeEvent {
     /**
@@ -97,7 +97,7 @@ export interface DatePickerMonthChangeEvent {
 
 /**
  * Custom DatePicker year change event.
- * @see {@link DatePickerEmitsOptions['year-change']]}
+ * @see {@link DatePickerEmitsOptions['year-change']}
  */
 export interface DatePickerYearChangeEvent {
     /**
@@ -155,6 +155,10 @@ export interface DatePickerPassThroughOptions {
      * Used to pass attributes to the input icon's DOM element.
      */
     inputIcon?: DatePickerPassThroughOptionType;
+    /**
+     * Used to pass attributes to the label's DOM element.
+     */
+    clearIcon?: DatePickerPassThroughOptionType;
     /**
      * Used to pass attributes to the panel's DOM element.
      */
@@ -529,11 +533,16 @@ export interface DatePickerProps {
      * Defines the quantity of the selection.
      * @defaultValue single
      */
-    selectionMode?: 'single' | 'multiple' | 'range' | undefined;
+    selectionMode?: HintedString<'single' | 'multiple' | 'range'> | undefined;
     /**
      * Format of the date. Defaults to PrimeVue Locale configuration.
      */
     dateFormat?: string | undefined;
+    /**
+     * Type of the value to write back to modelValue.
+     * @defaultValue date
+     */
+    updateModelType?: HintedString<'date' | 'string'> | undefined;
     /**
      * When enabled, displays the datepicker as inline instead of an overlay.
      * @defaultValue false
@@ -558,7 +567,7 @@ export interface DatePickerProps {
      * Icon position of the component. This only applies if the showIcon option is set to true.
      * @defaultValue 'button'
      */
-    iconDisplay?: 'button' | 'input' | undefined;
+    iconDisplay?: HintedString<'button' | 'input'> | undefined;
     /**
      * Icon of the datepicker button.
      */
@@ -597,7 +606,7 @@ export interface DatePickerProps {
      * Type of view to display.
      * @defaultValue date
      */
-    view?: 'date' | 'month' | 'year' | undefined;
+    view?: HintedString<'date' | 'month' | 'year'> | undefined;
     /**
      * The minimum selectable date.
      */
@@ -657,7 +666,7 @@ export interface DatePickerProps {
      * Specifies hour format.
      * @defaultValue 24
      */
-    hourFormat?: '12' | '24' | undefined;
+    hourFormat?: HintedString<'12' | '24'> | undefined;
     /**
      * Hours to change per step.
      * @defaultValue 1
@@ -704,9 +713,14 @@ export interface DatePickerProps {
      */
     manualInput?: boolean | undefined;
     /**
+     * When enabled, a clear icon is displayed to clear the value.
+     * @defaultValue false
+     */
+    showClear?: boolean | undefined;
+    /**
      * Defines the size of the component.
      */
-    size?: 'small' | 'large' | undefined;
+    size?: HintedString<'small' | 'large'> | undefined;
     /**
      * When present, it specifies that the component should have invalid state style.
      * @defaultValue false
@@ -719,9 +733,9 @@ export interface DatePickerProps {
     disabled?: boolean | undefined;
     /**
      * Specifies the input variant of the component.
-     * @defaultValue outlined
+     * @defaultValue null
      */
-    variant?: 'outlined' | 'filled' | undefined;
+    variant?: HintedString<'outlined' | 'filled'> | undefined | null;
     /**
      * When present, it specifies that an input field is read-only.
      * @defaultValue false
@@ -731,15 +745,15 @@ export interface DatePickerProps {
      * Placeholder text for the input.
      */
     placeholder?: string | undefined;
+    /*
+     * When present, it specifies that the component is a required field.
+     */
+    required?: boolean | undefined;
     /**
      * A valid query selector or an HTMLElement to specify where the overlay gets attached.
      * @defaultValue body
      */
     appendTo?: HintedString<'body' | 'self'> | undefined | HTMLElement;
-    /**
-     * Identifier of the element.
-     */
-    id?: string | undefined;
     /**
      * Identifier of the underlying input element.
      */
@@ -857,6 +871,178 @@ export interface DatePickerSlots {
      */
     header(): VNode[];
     /**
+     * Custom prev button template
+     * @param {Object} scope - button slot's params.
+     */
+    prevbutton(scope: {
+        /**
+         * Action function.
+         * @param {Event} event - Browser event
+         */
+        actionCallback: (event: Event) => void;
+        /**
+         * Keydown function.
+         * @param {Event} event - Browser event
+         */
+        keydownCallback: (event: Event) => void;
+    }): VNode[];
+    /**
+     * Custom next button template
+     * @param {Object} scope - button slot's params.
+     */
+    nextbutton(scope: {
+        /**
+         * Action function.
+         * @param {Event} event - Browser event
+         */
+        actionCallback: (event: Event) => void;
+        /**
+         * Keydown function.
+         * @param {Event} event - Browser event
+         */
+        keydownCallback: (event: Event) => void;
+    }): VNode[];
+    /**
+     * Custom buttonbar template
+     * @param {Object} scope - buttonbar slot's params.
+     */
+    buttonbar(scope: {
+        /**
+         * Today click function.
+         * @param {Event} event - Browser event
+         */
+        todayCallback: (event: Event) => void;
+        /**
+         * Clear click function.
+         * @param {Event} event - Browser event
+         */
+        clearCallback: (event: Event) => void;
+    }): VNode[];
+    /**
+     * Custom today button template
+     * @param {Object} scope - today button slot's params.
+     */
+    todaybutton(scope: {
+        /**
+         * Action function.
+         * @param {Event} event - Browser event
+         */
+        actionCallback: (event: Event) => void;
+        /**
+         * Keydown function.
+         * @param {Event} event - Browser event
+         */
+        keydownCallback: (event: Event) => void;
+    }): VNode[];
+    /**
+     * Custom clear button template
+     * @param {Object} scope - clear button slot's params.
+     */
+    clearbutton(scope: {
+        /**
+         * Action function.
+         * @param {Event} event - Browser event
+         */
+        actionCallback: (event: Event) => void;
+        /**
+         * Keydown function.
+         * @param {Event} event - Browser event
+         */
+        keydownCallback: (event: Event) => void;
+    }): VNode[];
+    /**
+     * Custom increment hour button template
+     * @param {Object} scope - button slot's params.
+     */
+    hourincrementbutton(scope: {
+        /**
+         * Event callbacks.
+         */
+        callbacks: object;
+    }): VNode[];
+    /**
+     * Custom decrement hour button template
+     * @param {Object} scope - button slot's params.
+     */
+    hourdecrementbutton(scope: {
+        /**
+         * Event callbacks.
+         */
+        callbacks: object;
+    }): VNode[];
+    /**
+     * Custom increment minute button template
+     * @param {Object} scope - button slot's params.
+     */
+    minuteincrementbutton(scope: {
+        /**
+         * Event callbacks.
+         */
+        callbacks: object;
+    }): VNode[];
+    /**
+     * Custom decrement minute button template
+     * @param {Object} scope - button slot's params.
+     */
+    minutedecrementbutton(scope: {
+        /**
+         * Event callbacks.
+         */
+        callbacks: object;
+    }): VNode[];
+    /**
+     * Custom increment second button template
+     * @param {Object} scope - button slot's params.
+     */
+    secondincrementbutton(scope: {
+        /**
+         * Event callbacks.
+         */
+        callbacks: object;
+    }): VNode[];
+    /**
+     * Custom decrement second button template
+     * @param {Object} scope - button slot's params.
+     */
+    seconddecrementbutton(scope: {
+        /**
+         * Event callbacks.
+         */
+        callbacks: object;
+    }): VNode[];
+    /**
+     * Custom ampm toggle increment button template
+     * @param {Object} scope - button slot's params.
+     */
+    ampmincrementbutton(scope: {
+        /**
+         * Toggle function.
+         * @param {Event} event - Browser event
+         */
+        toggleCallback: (event: Event) => void;
+        /**
+         * Keydown function.
+         * @param {Event} event - Browser event
+         */
+        keydownCallback: (event: Event) => void;
+    }): VNode[];
+    /**
+     * Custom ampm toggle decrement button template
+     * @param {Object} scope - button slot's params.
+     */
+    ampmdecrementbutton(scope: {
+        /**
+         * Toggle function.
+         * @param {Event} event - Browser event
+         */
+        toggleCallback: (event: Event) => void;
+        /**
+         * Keydown function.
+         * @param {Event} event - Browser event
+         */
+        keydownCallback: (event: Event) => void;
+    }): VNode[];
+    /**
      * Custom footer template of panel.
      */
     footer(): VNode[];
@@ -965,6 +1151,17 @@ export interface DatePickerSlots {
          * @param {Event} event - Browser event
          */
         toggleCallback: (event: Event) => void;
+    }): VNode[];
+    /**
+     * Custom clear icon template.
+     * @param {Object} scope - clear icon slot's params.
+     */
+    clearicon(scope: {
+        /**
+         * Clear icon click function.
+         * @param {Event} event - Browser event
+         */
+        clearCallback: (event: Event) => void;
     }): VNode[];
 }
 

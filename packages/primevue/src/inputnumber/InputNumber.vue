@@ -1,12 +1,13 @@
 <template>
-    <span :class="cx('root')" v-bind="ptmi('root')">
+    <span :class="cx('root')" v-bind="ptmi('root')" :data-p="dataP">
         <InputText
             ref="input"
             :id="inputId"
+            :name="$formName"
             role="spinbutton"
             :class="[cx('pcInputText'), inputClass]"
             :style="inputStyle"
-            :value="formattedValue"
+            :defaultValue="formattedValue"
             :aria-valuemin="min"
             :aria-valuemax="max"
             :aria-valuenow="d_value"
@@ -16,6 +17,7 @@
             :placeholder="placeholder"
             :aria-labelledby="ariaLabelledby"
             :aria-label="ariaLabel"
+            :required="required"
             :size="size"
             :invalid="invalid"
             :variant="variant"
@@ -28,17 +30,21 @@
             @blur="onInputBlur"
             :pt="ptm('pcInputText')"
             :unstyled="unstyled"
+            :data-p="dataP"
         />
-        <span v-if="showButtons && buttonLayout === 'stacked'" :class="cx('buttonGroup')" v-bind="ptm('buttonGroup')">
+        <slot v-if="showClear && buttonLayout !== 'vertical'" name="clearicon" :class="cx('clearIcon')" :clearCallback="onClearClick">
+            <TimesIcon ref="clearIcon" :class="[cx('clearIcon')]" @click="onClearClick" v-bind="ptm('clearIcon')" />
+        </slot>
+        <span v-if="showButtons && buttonLayout === 'stacked'" :class="cx('buttonGroup')" v-bind="ptm('buttonGroup')" :data-p="dataP">
             <slot name="incrementbutton" :listeners="upButtonListeners">
-                <button :class="[cx('incrementButton'), incrementButtonClass]" v-on="upButtonListeners" :disabled="disabled" :tabindex="-1" aria-hidden="true" type="button" v-bind="ptm('incrementButton')">
+                <button :class="[cx('incrementButton'), incrementButtonClass]" v-on="upButtonListeners" :disabled="disabled" :tabindex="-1" aria-hidden="true" type="button" v-bind="ptm('incrementButton')" :data-p="dataP">
                     <slot :name="$slots.incrementicon ? 'incrementicon' : 'incrementbuttonicon'">
                         <component :is="incrementIcon || incrementButtonIcon ? 'span' : 'AngleUpIcon'" :class="[incrementIcon, incrementButtonIcon]" v-bind="ptm('incrementIcon')" data-pc-section="incrementicon" />
                     </slot>
                 </button>
             </slot>
             <slot name="decrementbutton" :listeners="downButtonListeners">
-                <button :class="[cx('decrementButton'), decrementButtonClass]" v-on="downButtonListeners" :disabled="disabled" :tabindex="-1" aria-hidden="true" type="button" v-bind="ptm('decrementButton')">
+                <button :class="[cx('decrementButton'), decrementButtonClass]" v-on="downButtonListeners" :disabled="disabled" :tabindex="-1" aria-hidden="true" type="button" v-bind="ptm('decrementButton')" :data-p="dataP">
                     <slot :name="$slots.decrementicon ? 'decrementicon' : 'decrementbuttonicon'">
                         <component :is="decrementIcon || decrementButtonIcon ? 'span' : 'AngleDownIcon'" :class="[decrementIcon, decrementButtonIcon]" v-bind="ptm('decrementIcon')" data-pc-section="decrementicon" />
                     </slot>
@@ -46,7 +52,17 @@
             </slot>
         </span>
         <slot name="incrementbutton" :listeners="upButtonListeners">
-            <button v-if="showButtons && buttonLayout !== 'stacked'" :class="[cx('incrementButton'), incrementButtonClass]" v-on="upButtonListeners" :disabled="disabled" :tabindex="-1" aria-hidden="true" type="button" v-bind="ptm('incrementButton')">
+            <button
+                v-if="showButtons && buttonLayout !== 'stacked'"
+                :class="[cx('incrementButton'), incrementButtonClass]"
+                v-on="upButtonListeners"
+                :disabled="disabled"
+                :tabindex="-1"
+                aria-hidden="true"
+                type="button"
+                v-bind="ptm('incrementButton')"
+                :data-p="dataP"
+            >
                 <slot :name="$slots.incrementicon ? 'incrementicon' : 'incrementbuttonicon'">
                     <component :is="incrementIcon || incrementButtonIcon ? 'span' : 'AngleUpIcon'" :class="[incrementIcon, incrementButtonIcon]" v-bind="ptm('incrementIcon')" data-pc-section="incrementicon" />
                 </slot>
@@ -62,6 +78,7 @@
                 aria-hidden="true"
                 type="button"
                 v-bind="ptm('decrementButton')"
+                :data-p="dataP"
             >
                 <slot :name="$slots.decrementicon ? 'decrementicon' : 'decrementbuttonicon'">
                     <component :is="decrementIcon || decrementButtonIcon ? 'span' : 'AngleDownIcon'" :class="[decrementIcon, decrementButtonIcon]" v-bind="ptm('decrementIcon')" data-pc-section="decrementicon" />
@@ -73,10 +90,12 @@
 </template>
 
 <script>
+import { cn } from '@primeuix/utils';
 import { clearSelection, getSelection } from '@primeuix/utils/dom';
-import { isNotEmpty } from '@primeuix/utils/object';
+import { isEmpty, isNotEmpty } from '@primeuix/utils/object';
 import AngleDownIcon from '@primevue/icons/angledown';
 import AngleUpIcon from '@primevue/icons/angleup';
+import TimesIcon from '@primevue/icons/times';
 import InputText from 'primevue/inputtext';
 import BaseInputNumber from './BaseInputNumber.vue';
 
@@ -110,9 +129,16 @@ export default {
         };
     },
     watch: {
-        d_value(newValue) {
-            // @deprecated since v4.2.0
-            this.d_modelValue = newValue;
+        d_value: {
+            immediate: true,
+            handler(newValue) {
+                // @deprecated since v4.2.0
+                this.d_modelValue = newValue;
+
+                if (this.$refs.clearIcon?.$el?.style) {
+                    this.$refs.clearIcon.$el.style.display = isEmpty(newValue) ? 'none' : 'block';
+                }
+            }
         },
         locale(newValue, oldValue) {
             this.updateConstructParser(newValue, oldValue);
@@ -147,6 +173,11 @@ export default {
     },
     created() {
         this.constructParser();
+    },
+    mounted() {
+        if (this.$refs.clearIcon?.$el?.style) {
+            this.$refs.clearIcon.$el.style.display = !this.$filled ? 'none' : 'block';
+        }
     },
     methods: {
         getOptions() {
@@ -185,8 +216,13 @@ export default {
         },
         getDecimalExpression() {
             const formatter = new Intl.NumberFormat(this.locale, { ...this.getOptions(), useGrouping: false });
+            const formatted = formatter.format(1.1);
 
-            return new RegExp(`[${formatter.format(1.1).replace(this._currency, '').trim().replace(this._numeral, '')}]`, 'g');
+            if (formatted === formatter.format(1)) {
+                return new RegExp(`[]`, 'g');
+            }
+
+            return new RegExp(`[${formatted.replace(this._currency, '').trim().replace(this._numeral, '')}]`, 'g');
         },
         getGroupingExpression() {
             const formatter = new Intl.NumberFormat(this.locale, { useGrouping: true });
@@ -296,11 +332,23 @@ export default {
 
             this.spin(event, dir);
         },
+        addWithPrecision(base, increment) {
+            const baseStr = base.toString();
+            const stepStr = increment.toString();
+
+            const baseDecimalPlaces = baseStr.includes('.') ? baseStr.split('.')[1].length : 0;
+            const stepDecimalPlaces = stepStr.includes('.') ? stepStr.split('.')[1].length : 0;
+
+            const maxDecimalPlaces = Math.max(baseDecimalPlaces, stepDecimalPlaces);
+            const precision = Math.pow(10, maxDecimalPlaces);
+
+            return Math.round((base + increment) * precision) / precision;
+        },
         spin(event, dir) {
             if (this.$refs.input) {
                 let step = this.step * dir;
                 let currentValue = this.parseValue(this.$refs.input.$el.value) || 0;
-                let newValue = this.validateValue(currentValue + step);
+                let newValue = this.validateValue(this.addWithPrecision(currentValue, step));
 
                 this.updateInput(newValue, null, 'spin');
                 this.updateModel(event, newValue);
@@ -388,6 +436,11 @@ export default {
                 return;
             }
 
+            // block composition input
+            if (event.isComposing) {
+                return;
+            }
+
             if (event.altKey || event.ctrlKey || event.metaKey) {
                 this.isSpecialChar = true;
                 this.lastValue = this.$refs.input.$el.value;
@@ -449,6 +502,11 @@ export default {
                     event.preventDefault();
 
                     if (selectionStart === selectionEnd) {
+                        if (selectionStart >= inputValue.length && this.suffixChar !== null) {
+                            selectionStart = inputValue.length - this.suffixChar.length;
+                            this.$refs.input.$el.setSelectionRange(selectionStart, selectionStart);
+                        }
+
                         const deleteChar = inputValue.charAt(selectionStart - 1);
                         const { decimalCharIndex, decimalCharIndexWithoutPrefix } = this.getDecimalCharIndexes(inputValue);
 
@@ -568,8 +626,15 @@ export default {
             }
         },
         onPaste(event) {
+            if (this.readonly || this.disabled) {
+                return;
+            }
+
             event.preventDefault();
             let data = (event.clipboardData || window['clipboardData']).getData('Text');
+            if (this.inputId === 'integeronly' && /[^\d-]/.test(data)) {
+                return;
+            }
 
             if (data) {
                 let filteredData = this.parseValue(data);
@@ -578,6 +643,10 @@ export default {
                     this.insert(event, filteredData.toString());
                 }
             }
+        },
+        onClearClick(event) {
+            this.updateModel(event, null);
+            this.$refs.input.$el.focus();
         },
         allowMinusSign() {
             return this.min === null || this.min < 0;
@@ -592,7 +661,7 @@ export default {
             return false;
         },
         isDecimalSign(char) {
-            if (this._decimal.test(char)) {
+            if ((this.locale?.includes('fr') && ['.', ','].includes(char)) || this._decimal.test(char)) {
                 this._decimal.lastIndex = 0;
 
                 return true;
@@ -647,10 +716,12 @@ export default {
             let newValueStr;
 
             if (sign.isMinusSign) {
-                if (selectionStart === 0) {
+                const isNewMinusSign = minusCharIndex === -1;
+
+                if (selectionStart === 0 || selectionStart === currencyCharIndex + 1) {
                     newValueStr = inputValue;
 
-                    if (minusCharIndex === -1 || selectionEnd !== 0) {
+                    if (isNewMinusSign || selectionEnd !== 0) {
                         newValueStr = this.insertText(inputValue, text, 0, selectionEnd);
                     }
 
@@ -910,6 +981,10 @@ export default {
             }
 
             this.$refs.input.$el.setAttribute('aria-valuenow', value);
+
+            if (this.$refs.clearIcon?.$el?.style) {
+                this.$refs.clearIcon.$el.style.display = isEmpty(newValue) ? 'none' : 'block';
+            }
         },
         concatValues(val1, val2) {
             if (val1 && val2) {
@@ -968,7 +1043,7 @@ export default {
         },
         clearTimer() {
             if (this.timer) {
-                clearInterval(this.timer);
+                clearTimeout(this.timer);
             }
         },
         maxBoundry() {
@@ -1004,12 +1079,22 @@ export default {
         },
         getFormatter() {
             return this.numberFormat;
+        },
+        dataP() {
+            return cn({
+                invalid: this.$invalid,
+                fluid: this.$fluid,
+                filled: this.$variant === 'filled',
+                [this.size]: this.size,
+                [this.buttonLayout]: this.showButtons && this.buttonLayout
+            });
         }
     },
     components: {
         InputText,
         AngleUpIcon,
-        AngleDownIcon
+        AngleDownIcon,
+        TimesIcon
     }
 };
 </script>

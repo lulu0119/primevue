@@ -7,7 +7,7 @@
  * @module inputnumber
  *
  */
-import type { DefineComponent, DesignToken, EmitFn, Nullable, PassThrough } from '@primevue/core';
+import type { DefineComponent, DesignToken, EmitFn, HintedString, Nullable, PassThrough } from '@primevue/core';
 import type { ComponentHooks } from '@primevue/core/basecomponent';
 import type { InputTextPassThroughOptions } from 'primevue/inputtext';
 import type { PassThroughOptions } from 'primevue/passthrough';
@@ -105,6 +105,10 @@ export interface InputNumberPassThroughOptions<T = any> {
      * @see {@link InputTextPassThroughOptions}
      */
     pcInputText?: InputTextPassThroughOptions<InputNumberSharedPassThroughMethodOptions>;
+    /**
+     * Used to pass attributes to the label's DOM element.
+     */
+    clearIcon?: InputNumberPassThroughOptionType<T>;
     /**
      * Used to pass attributes to the button group's DOM element.
      */
@@ -220,7 +224,7 @@ export interface InputNumberProps {
      * Layout of the buttons.
      * @defaultValue stacked
      */
-    buttonLayout?: 'stacked' | 'horizontal' | 'vertical' | undefined;
+    buttonLayout?: HintedString<'stacked' | 'horizontal' | 'vertical'> | undefined;
     /**
      * Style class of the increment button.
      */
@@ -256,12 +260,12 @@ export interface InputNumberProps {
      * See [Locale Negotation](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl#locale_negotiation) for details.
      * @defaultValue best fit
      */
-    localeMatcher?: 'lookup' | 'best fit' | undefined;
+    localeMatcher?: HintedString<'lookup' | 'best fit'> | undefined;
     /**
      * Defines the behavior of the component.
      * @defaultValue decimal
      */
-    mode?: 'decimal' | 'currency' | undefined;
+    mode?: HintedString<'decimal' | 'currency'> | undefined;
     /**
      * Text to display before the value.
      */
@@ -324,9 +328,14 @@ export interface InputNumberProps {
      */
     highlightOnFocus?: boolean | undefined;
     /**
+     * When enabled, a clear icon is displayed to clear the value.
+     * @defaultValue false
+     */
+    showClear?: boolean | undefined;
+    /**
      * Defines the size of the component.
      */
-    size?: 'small' | 'large' | undefined;
+    size?: HintedString<'small' | 'large'> | undefined;
     /**
      * When present, it specifies that the component should have invalid state style.
      * @defaultValue false
@@ -339,9 +348,9 @@ export interface InputNumberProps {
     disabled?: boolean | undefined;
     /**
      * Specifies the input variant of the component.
-     * @defaultValue outlined
+     * @defaultValue null
      */
-    variant?: 'outlined' | 'filled' | undefined;
+    variant?: HintedString<'outlined' | 'filled'> | undefined | null;
     /**
      * When present, it specifies that an input field is read-only.
      * @defaultValue false
@@ -441,6 +450,17 @@ export interface InputNumberSlots {
      * Custom decrement icon template.
      */
     decrementicon(): VNode[];
+    /**
+     * Custom clear icon template.
+     * @param {Object} scope - clear icon slot's params.
+     */
+    clearicon(scope: {
+        /**
+         * Clear icon click function.
+         * @param {Event} event - Browser event
+         */
+        clearCallback: (event: Event) => void;
+    }): VNode[];
 }
 
 /**
@@ -497,11 +517,11 @@ export interface InputNumberMethods {
  * @group Component
  *
  */
-declare const InputNumber: DefineComponent<InputNumberProps, InputNumberSlots, InputNumberEmits>;
+declare const InputNumber: DefineComponent<InputNumberProps, InputNumberSlots, InputNumberEmits, InputNumberMethods>;
 
 declare module 'vue' {
     export interface GlobalComponents {
-        InputNumber: DefineComponent<InputNumberProps, InputNumberSlots, InputNumberEmits>;
+        InputNumber: DefineComponent<InputNumberProps, InputNumberSlots, InputNumberEmits, InputNumberMethods>;
     }
 }
 

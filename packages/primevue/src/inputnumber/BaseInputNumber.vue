@@ -109,6 +109,10 @@ export default {
             type: Boolean,
             default: false
         },
+        showClear: {
+            type: Boolean,
+            default: false
+        },
         readonly: {
             type: Boolean,
             default: false
@@ -136,6 +140,10 @@ export default {
         ariaLabel: {
             type: String,
             default: null
+        },
+        required: {
+            type: Boolean,
+            default: false
         }
     },
     style: InputNumberStyle,

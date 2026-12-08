@@ -6,11 +6,11 @@
                 <div class="text-color text-3xl font-semibold leading-normal">Welcome to PrimeVue</div>
             </div>
             <div class="flex gap-2 whitespace-nowrap flex-nowrap">
-                <IconField iconPosition="left">
+                <IconField>
                     <InputIcon class="pi pi-search"> </InputIcon>
                     <InputText placeholder="Search" />
                 </IconField>
-                <Button severity="secondary" outlined>
+                <Button severity="secondary" variant="outlined">
                     <OverlayBadge
                         severity="danger"
                         :pt="{
@@ -142,7 +142,7 @@
                             </template>
                         </MeterGroup>
                     </div>
-                    <Button label="Show All" outlined />
+                    <Button label="Show All" variant="outlined" />
                 </div>
             </div>
         </div>

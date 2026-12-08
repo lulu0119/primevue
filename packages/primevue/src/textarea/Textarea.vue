@@ -1,8 +1,9 @@
 <template>
-    <textarea :class="cx('root')" :value="d_value" :disabled="disabled" :aria-invalid="invalid || undefined" @input="onInput" v-bind="attrs"></textarea>
+    <textarea :class="cx('root')" :value="d_value" :name="name" :disabled="disabled" :aria-invalid="invalid || undefined" :data-p="dataP" @input="onInput" v-bind="attrs"></textarea>
 </template>
 
 <script>
+import { cn } from '@primeuix/utils';
 import { mergeProps } from 'vue';
 import BaseTextarea from './BaseTextarea.vue';
 
@@ -14,7 +15,10 @@ export default {
     mounted() {
         if (this.autoResize) {
             this.observer = new ResizeObserver(() => {
-                this.resize();
+                // Firefox has issues without the requestAnimationFrame - ResizeObserver loop completed with undelivered notifications.
+                requestAnimationFrame(() => {
+                    this.resize();
+                });
             });
             this.observer.observe(this.$el);
         }
@@ -33,14 +37,18 @@ export default {
         resize() {
             if (!this.$el.offsetParent) return;
 
-            this.$el.style.height = 'auto';
-            this.$el.style.height = this.$el.scrollHeight + 'px';
+            const currentHeight = this.$el.style.height;
+            const currentHeightValue = parseInt(currentHeight) || 0;
+            const initialScrollHeight = this.$el.scrollHeight;
 
-            if (parseFloat(this.$el.style.height) >= parseFloat(this.$el.style.maxHeight)) {
-                this.$el.style.overflowY = 'scroll';
-                this.$el.style.height = this.$el.style.maxHeight;
-            } else {
-                this.$el.style.overflow = 'hidden';
+            const needsExpanding = !currentHeightValue || initialScrollHeight > currentHeightValue;
+            const needsShrinking = currentHeightValue && initialScrollHeight < currentHeightValue;
+
+            if (needsShrinking) {
+                this.$el.style.height = 'auto';
+                this.$el.style.height = `${this.$el.scrollHeight}px`;
+            } else if (needsExpanding) {
+                this.$el.style.height = `${initialScrollHeight}px`;
             }
         },
         onInput(event) {
@@ -62,6 +70,14 @@ export default {
                 }),
                 this.formField
             );
+        },
+        dataP() {
+            return cn({
+                invalid: this.$invalid,
+                fluid: this.$fluid,
+                filled: this.$variant === 'filled',
+                [this.size]: this.size
+            });
         }
     }
 };

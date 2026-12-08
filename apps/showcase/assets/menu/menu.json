@@ -11,10 +11,6 @@
                 {
                     "name": "Setup",
                     "to": "/setup"
-                },
-                {
-                    "name": "Playground",
-                    "to": "/playground"
                 }
             ]
         },
@@ -33,6 +29,10 @@
                 {
                     "name": "CDN",
                     "to": "/cdn"
+                },
+                {
+                    "name": "Laravel",
+                    "to": "/laravel"
                 }
             ]
         },
@@ -61,6 +61,25 @@
                 {
                     "name": "Unstyled Mode",
                     "to": "/theming/unstyled"
+                },
+                {
+                    "name": "Tailwind CSS",
+                    "icon": "pi pi-star",
+                    "to": "/tailwind"
+                }
+            ]
+        },
+        {
+            "name": "AI Tools",
+            "icon": "pi pi-sparkles",
+            "children": [
+                {
+                    "name": "LLMs.txt",
+                    "to": "/llms"
+                },
+                {
+                    "name": "MCP Server",
+                    "to": "/mcp"
                 }
             ]
         },
@@ -97,8 +116,7 @@
                         },
                         {
                             "name": "FloatLabel",
-                            "to": "/floatlabel",
-                            "badge": "NEW"
+                            "to": "/floatlabel"
                         },
                         {
                             "name": "IconField",
@@ -106,8 +124,7 @@
                         },
                         {
                             "name": "IftaLabel",
-                            "to": "/iftalabel",
-                            "badge": "NEW"
+                            "to": "/iftalabel"
                         },
                         {
                             "name": "InputGroup",
@@ -131,8 +148,7 @@
                         },
                         {
                             "name": "KeyFilter",
-                            "to": "/keyfilter",
-                            "badge": "NEW"
+                            "to": "/keyfilter"
                         },
                         {
                             "name": "Knob",
@@ -417,8 +433,7 @@
                         },
                         {
                             "name": "ImageCompare",
-                            "to": "/imagecompare",
-                            "badge": "NEW"
+                            "to": "/imagecompare"
                         }
                     ]
                 },
@@ -498,20 +513,48 @@
             ]
         },
         {
+            "name": "Guides",
+            "icon": "pi pi-book",
+            "children": [
+                {
+                    "name": "Accessibility",
+                    "to": "/guides/accessibility"
+                },
+                {
+                    "name": "Animations",
+                    "to": "/guides/animations"
+                },
+                {
+                    "name": "Dynamic Imports",
+                    "to": "/guides/dynamicimports"
+                },
+                {
+                    "name": "Migration to V4",
+                    "to": "/guides/migration/v4"
+                },
+                {
+                    "name": "Pass Through",
+                    "icon": "pi pi-directions",
+                    "to": "/passthrough"
+                },
+                {
+                    "name": "PrimeFlex",
+                    "to": "/guides/primeflex"
+                },
+                {
+                    "name": "PrimeTV",
+                    "href": "https://www.youtube.com/channel/UCTgmp69aBOlLnPEqlUyetWw"
+                },
+                {
+                    "name": "RTL",
+                    "to": "/guides/rtl"
+                }
+            ]
+        },
+        {
             "name": "Forms",
             "icon": "pi pi-check-circle",
-            "to": "/forms",
-            "badge": "NEW"
-        },
-        {
-            "name": "Pass Through",
-            "icon": "pi pi-directions",
-            "to": "/passthrough"
-        },
-        {
-            "name": "Tailwind CSS",
-            "icon": "pi pi-star",
-            "to": "/tailwind"
+            "to": "/forms"
         },
         {
             "name": "Icons",
@@ -528,10 +571,49 @@
             ]
         },
         {
+            "name": "Volt UI",
+            "icon": "pi pi-bolt",
+            "href": "https://volt.primevue.org"
+        },
+        {
             "name": "Figma UI Kit",
             "icon": "pi pi-pencil",
-            "to": "/uikit",
-            "badge": "NEW"
+            "children": [
+                {
+                    "name": "Overview",
+                    "href": "https://primeui.store/uikit"
+                },
+                {
+                    "name": "Guide v4",
+                    "to": "/uikit/guide/v4"
+                },
+                {
+                    "name": "Guide v3",
+                    "to": "/uikit/guide/v3"
+                }
+            ]
+        },
+        {
+            "name": "Theme Designer",
+            "icon": "pi pi-sparkles",
+            "children": [
+                {
+                    "name": "Overview",
+                    "href": "https://primeui.store/designer"
+                },
+                {
+                    "name": "Guide",
+                    "to": "/designer/guide"
+                },
+                {
+                    "name": "Figma Plugin",
+                    "href": "https://www.figma.com/community/plugin/1592914021886732603"
+                },
+                {
+                    "name": "CI Pipeline",
+                    "to": "/designer/ci"
+                }
+            ]
         },
         {
             "name": "Templates",
@@ -541,39 +623,12 @@
         {
             "name": "PrimeBlocks",
             "icon": "pi pi-server",
-            "href": "https://primeblocks.org",
-            "badge": "NEW"
+            "href": "https://primeblocks.dev"
         },
         {
-            "name": "Guides",
-            "icon": "pi pi-book",
-            "children": [
-                {
-                    "name": "Accessibility",
-                    "to": "/guides/accessibility"
-                },
-                {
-                    "name": "Dynamic Imports",
-                    "to": "/guides/dynamicimports"
-                },
-                {
-                    "name": "Migration to V4",
-                    "to": "/guides/migration/v4"
-                },
-                {
-                    "name": "PrimeFlex",
-                    "to": "/guides/primeflex"
-                },
-                {
-                    "name": "PrimeTV",
-                    "href": "https://www.youtube.com/channel/UCTgmp69aBOlLnPEqlUyetWw"
-                },
-                {
-                    "name": "RTL",
-                    "to": "/guides/rtl",
-                    "badge": "NEW"
-                }
-            ]
+            "name": "Store",
+            "href": "https://primeui.store",
+            "icon": "pi pi-shopping-bag"
         },
         {
             "name": "Support",
@@ -586,10 +641,6 @@
                 {
                     "name": "Forum",
                     "href": "https://github.com/orgs/primefaces/discussions"
-                },
-                {
-                    "name": "PRO Support",
-                    "to": "/support"
                 }
             ]
         },
@@ -599,11 +650,7 @@
             "children": [
                 {
                     "name": "About Us",
-                    "to": "/team"
-                },
-                {
-                    "name": "Roadmap",
-                    "to": "/roadmap"
+                    "href": "https://primeui.dev/company"
                 },
                 {
                     "name": "Source Code",
@@ -614,25 +661,8 @@
                     "href": "https://github.com/primefaces/primevue/blob/master/CHANGELOG.md"
                 },
                 {
-                    "name": "Contribution",
-                    "to": "/contribution",
-                    "icon": "pi pi-users"
-                },
-                {
-                    "name": "Store",
-                    "href": "https://www.primefaces.org/store/"
-                },
-                {
                     "name": "Twitter",
                     "href": "https://twitter.com/primevue"
-                },
-                {
-                    "name": "Newsletter",
-                    "href": "https://www.primefaces.org/newsletter"
-                },
-                {
-                    "name": "PrimeGear",
-                    "href": "https://gear.primefaces.org"
                 }
             ]
         }

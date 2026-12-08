@@ -1,5 +1,5 @@
 <template>
-    <div :id="id" :class="cx('root')" v-bind="ptmi('root')">
+    <div :id="$id" :class="cx('root')" v-bind="ptmi('root')">
         <template v-for="(item, index) of model" :key="getPanelKey(index)">
             <div v-if="isItemVisible(item)" :style="getItemProp(item, 'style')" :class="[cx('panel'), getItemProp(item, 'class')]" v-bind="ptm('panel')">
                 <div
@@ -31,19 +31,21 @@
                         <component v-else :is="$slots.item" :item="item" :root="true" :active="isItemActive(item)" :hasSubmenu="isItemGroup(item)" :label="getItemLabel(item)" :props="getMenuItemProps(item, index)"></component>
                     </div>
                 </div>
-                <transition name="p-toggleable-content" v-bind="ptm('transition')">
+                <transition name="p-collapsible" v-bind="ptm('transition')">
                     <div v-show="isItemActive(item)" :id="getContentId(index)" :class="cx('contentContainer')" role="region" :aria-labelledby="getHeaderId(index)" v-bind="ptm('contentContainer')">
-                        <div v-if="getItemProp(item, 'items')" :class="cx('content')" v-bind="ptm('content')">
-                            <PanelMenuList
-                                :panelId="getPanelId(index)"
-                                :items="getItemProp(item, 'items')"
-                                :templates="$slots"
-                                :expandedKeys="expandedKeys"
-                                @item-toggle="changeExpandedKeys"
-                                @header-focus="updateFocusedHeader"
-                                :pt="pt"
-                                :unstyled="unstyled"
-                            />
+                        <div :class="cx('contentWrapper')" v-bind="ptm('contentWrapper')">
+                            <div v-if="getItemProp(item, 'items')" :class="cx('content')" v-bind="ptm('content')">
+                                <PanelMenuList
+                                    :panelId="getPanelId(index)"
+                                    :items="getItemProp(item, 'items')"
+                                    :templates="$slots"
+                                    :expandedKeys="expandedKeys"
+                                    @item-toggle="changeExpandedKeys"
+                                    @header-focus="updateFocusedHeader"
+                                    :pt="pt"
+                                    :unstyled="unstyled"
+                                />
+                            </div>
                         </div>
                     </div>
                 </transition>
@@ -55,7 +57,6 @@
 <script>
 import { findSingle, focus, getAttribute } from '@primeuix/utils/dom';
 import { equals, isNotEmpty, resolve } from '@primeuix/utils/object';
-import { UniqueComponentId } from '@primevue/core/utils';
 import ChevronDownIcon from '@primevue/icons/chevrondown';
 import ChevronRightIcon from '@primevue/icons/chevronright';
 import { mergeProps } from 'vue';
@@ -69,18 +70,9 @@ export default {
     emits: ['update:expandedKeys', 'panel-open', 'panel-close'],
     data() {
         return {
-            id: this.$attrs.id,
             activeItem: null,
             activeItems: []
         };
-    },
-    watch: {
-        '$attrs.id': function (newValue) {
-            this.id = newValue || UniqueComponentId();
-        }
-    },
-    mounted() {
-        this.id = this.id || UniqueComponentId();
     },
     methods: {
         getItemProp(item, name) {
@@ -115,7 +107,7 @@ export default {
             return isNotEmpty(item.items);
         },
         getPanelId(index) {
-            return `${this.id}_${index}`;
+            return `${this.$id}_${index}`;
         },
         getPanelKey(index) {
             return this.getPanelId(index);

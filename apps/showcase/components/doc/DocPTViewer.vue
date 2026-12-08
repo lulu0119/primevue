@@ -1,9 +1,7 @@
 <template>
     <DocSectionText v-bind="$attrs">
-        <p>
-            Some sections may not be visible due to the availability of the particular feature. Section names that start with the <i>pc</i> prefix indicate that the element is a PrimeVue component not a DOM element. Visit the
-            <PrimeVueNuxtLink to="/passthrough/#pcprefix">pass-through</PrimeVueNuxtLink> documentation for more information.
-        </p>
+        <p>The Pass Through attributes is an API to access the internal DOM Structure of the components. Visit the <NuxtLink to="/passthrough">Pass Through</NuxtLink> documentation for more information.</p>
+        <p>Some sections may not be visible due to the availability of the particular feature. Section names that start with the <i>pc</i> prefix indicate that the element is a PrimeVue component not a DOM element.</p>
     </DocSectionText>
     <div ref="container" class="doc-ptviewerwrapper card">
         <div id="doc-ptviewer" class="doc-ptviewer">
@@ -73,12 +71,12 @@ export default {
                 cmpName = componentName;
 
             if (componentName === 'ConfirmDialog') cmpName = 'Dialog';
-            else if (componentName === 'ScrollTop') cmpName = 'Button';
             else if (componentName === 'Galleria') cmpName = 'GalleriaContent';
 
-            if (componentName === 'InputMask') selector = `[data-pc-extend="inputtext"][data-pc-section="root"]`;
+            if (componentName === 'ScrollTop') selector = `[data-pc-extend="button"][data-pc-section="root"]`;
             else if (item.label === 'root') selector = `[data-pc-name="${cmpName.toLowerCase()}"]`;
             else if (item.label.startsWith('pc')) selector = `[data-pc-name="${item.label.toLowerCase()}"]`;
+            else if (componentName === 'InputMask') selector = `[data-pc-name="inputtext"][data-pc-section="root"]`;
             else selector = `[data-pc-section="${item.label.toLowerCase()}"]`;
 
             this.hoveredElements = find(this.$refs.container, selector);

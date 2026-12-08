@@ -7,7 +7,7 @@
  * @module togglebutton
  *
  */
-import type { DefineComponent, DesignToken, EmitFn, PassThrough } from '@primevue/core';
+import type { DefineComponent, DesignToken, EmitFn, HintedString, PassThrough } from '@primevue/core';
 import type { ComponentHooks } from '@primevue/core/basecomponent';
 import type { PassThroughOptions } from 'primevue/passthrough';
 import { VNode } from 'vue';
@@ -131,11 +131,6 @@ export interface ToggleButtonProps {
      */
     offLabel?: string | undefined;
     /**
-     * Position of the icon.
-     * @defaultValue left
-     */
-    iconPos?: 'left' | 'right' | undefined;
-    /**
      * When present, it specifies that the component should have invalid state style.
      * @defaultValue false
      */
@@ -145,6 +140,11 @@ export interface ToggleButtonProps {
      * @defaultValue false
      */
     disabled?: boolean | undefined;
+    /**
+     * Spans 100% width of the container when enabled.
+     * @defaultValue null
+     */
+    fluid?: boolean | undefined;
     /**
      * When present, it specifies that an input field is read-only.
      * @default false
@@ -161,7 +161,7 @@ export interface ToggleButtonProps {
     /**
      * Defines the size of the component.
      */
-    size?: 'small' | 'large' | undefined;
+    size?: HintedString<'small' | 'large'> | undefined;
     /**
      * Form control object, typically used for handling validation and form state.
      */

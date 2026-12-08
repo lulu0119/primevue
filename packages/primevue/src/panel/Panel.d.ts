@@ -107,6 +107,10 @@ export interface PanelPassThroughOptions {
      */
     contentContainer?: PanelPassThroughOptionType;
     /**
+     * Used to pass attributes to the content wrapper DOM element.
+     */
+    contentWrapper?: PanelPassThroughOptionType;
+    /**
      * Used to pass attributes to the content's DOM element.
      */
     content?: PanelPassThroughOptionType;
@@ -208,11 +212,35 @@ export interface PanelSlots {
          * Style class of the icon
          */
         class: string;
+        /**
+         * Collapsed state as a boolean
+         */
+        collapsed: boolean;
     }): VNode[];
     /**
      * Custom icons template.
      */
     icons(): VNode[];
+    /**
+     * Custom toggle button template of panel.
+     * @param {Object} scope - toggle button slot's params.
+     */
+    togglebutton(scope: {
+        /**
+         * Collapsed state as a boolean
+         */
+        collapsed: boolean;
+        /**
+         * Toggle function.
+         * @param {Event} event - Browser event
+         */
+        toggleCallback: (event: Event) => void;
+        /**
+         * Keydown function.
+         * @param {Event} event - Browser event
+         */
+        keydownCallback: (event: Event) => void;
+    }): VNode[];
     /**
      * @deprecated since v4.0. Use the 'toggleicon' slot instead.
      * Custom toggler icon template of panel.
@@ -225,8 +253,8 @@ export interface PanelSlots {
         collapsed: boolean;
     }): VNode[];
     /**
-     * Custom toggler icon template of panel.
-     * @param {Object} scope - toggler icon slot's params.
+     * Custom toggle icon template of panel.
+     * @param {Object} scope - toggle icon slot's params.
      */
     toggleicon(scope: {
         /**

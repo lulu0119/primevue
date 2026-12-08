@@ -8,7 +8,7 @@
  * @module column
  *
  */
-import type { DefineComponent, DesignToken, EmitFn, PassThrough } from '@primevue/core';
+import type { DefineComponent, DesignToken, EmitFn, HintedString, PassThrough } from '@primevue/core';
 import type { ComponentHooks } from '@primevue/core/basecomponent';
 import type { BadgePassThroughOptions } from 'primevue/badge';
 import type { ButtonPassThroughOptions } from 'primevue/button';
@@ -265,6 +265,14 @@ export interface ColumnPassThroughOptions {
      */
     rowToggleIcon?: ColumnPassThroughOptionType;
     /**
+     * Used to pass attributes to the node toggle button's DOM element.
+     */
+    nodeToggleButton?: ColumnPassThroughOptionType;
+    /**
+     * Used to pass attributes to the node toggle icon's DOM element.
+     */
+    nodeToggleIcon?: ColumnPassThroughOptionType;
+    /**
      * Used to pass attributes to the body cell's DOM element.
      */
     bodyCell?: ColumnPassThroughOptionType;
@@ -280,6 +288,10 @@ export interface ColumnPassThroughOptions {
      * Used to pass attributes to the checkbox's DOM element.
      */
     pcRowCheckbox?: CheckboxPassThroughOptionType;
+    /**
+     * Used to pass attributes to the node checkbox's DOM element.
+     */
+    pcNodeCheckbox?: CheckboxPassThroughOptionType;
     /**
      * Used to pass attributes to the row editor init button's DOM element.
      */
@@ -431,7 +443,7 @@ export interface ColumnProps {
     showFilterOperator?: boolean | undefined;
     /**
      * Displays a button to clear the column filtering.
-     * @defaultValue true
+     * @defaultValue false
      */
     showClearButton?: boolean | undefined;
     /**
@@ -482,7 +494,7 @@ export interface ColumnProps {
     /**
      * Defines column based selection mode.
      */
-    selectionMode?: 'single' | 'multiple' | undefined;
+    selectionMode?: HintedString<'single' | 'multiple'> | undefined;
     /**
      * Displays an icon to toggle row expansion.
      * @defaultValue false
@@ -524,7 +536,7 @@ export interface ColumnProps {
      * Position of a frozen column, valid values are left and right.
      * @defaultValue left
      */
-    alignFrozen?: 'left' | 'right' | undefined;
+    alignFrozen?: HintedString<'left' | 'right'> | undefined;
     /**
      * Whether the column is included in data export.
      * @defaultValue false
@@ -661,7 +673,7 @@ export interface ColumnSlots {
         /**
          * Column field.
          */
-        field: string;
+        field: string | ((item: any) => string) | undefined;
         /**
          * Row index.
          */
@@ -1024,9 +1036,9 @@ export declare type ColumnEmits = EmitFn<ColumnEmitsOptions>;
 /**
  * **PrimeVue - Column**
  *
- * _Column is a helper component for Column and TreeTable._
+ * _Column is a helper component for DataTable and TreeTable._
  *
- * [Live Demo](https://www.primevue.org/Column/)
+ * [Live Demo](https://www.primevue.org/datatable/)
  * --- ---
  * ![PrimeVue](https://primefaces.org/cdn/primevue/images/logo-100.png)
  *

@@ -84,6 +84,10 @@ export interface PasswordPassThroughOptions {
      */
     unmaskIcon?: PasswordPassThroughOptionType;
     /**
+     * Used to pass attributes to the clear icon's DOM element.
+     */
+    clearIcon?: PasswordPassThroughOptionType;
+    /**
      * Used to pass attributes to the overlay's DOM element.
      */
     overlay?: PasswordPassThroughOptionType;
@@ -232,9 +236,14 @@ export interface PasswordProps extends Omit<InputHTMLAttributes, 'size'> {
      */
     unmaskIcon?: string | undefined;
     /**
+     * When enabled, a clear icon is displayed to clear the value.
+     * @defaultValue false
+     */
+    showClear?: boolean | undefined;
+    /**
      * Defines the size of the component.
      */
-    size?: 'small' | 'large' | undefined;
+    size?: HintedString<'small' | 'large'> | undefined;
     /**
      * When present, it specifies that the component should have invalid state style.
      * @defaultValue false
@@ -247,9 +256,9 @@ export interface PasswordProps extends Omit<InputHTMLAttributes, 'size'> {
     disabled?: boolean | undefined;
     /**
      * Specifies the input variant of the component.
-     * @defaultValue outlined
+     * @defaultValue null
      */
-    variant?: 'outlined' | 'filled' | undefined;
+    variant?: HintedString<'outlined' | 'filled'> | undefined | null;
     /**
      * Placeholder text for the input.
      */
@@ -407,6 +416,17 @@ export interface PasswordSlots {
          * Unmask icon click event
          */
         toggleCallback: () => void;
+    }): VNode[];
+    /**
+     * Custom clear icon template.
+     * @param {Object} scope - clear icon slot's params.
+     */
+    clearicon(scope: {
+        /**
+         * Clear icon click function.
+         * @param {Event} event - Browser event
+         */
+        clearCallback: (event: Event) => void;
     }): VNode[];
 }
 

@@ -112,7 +112,7 @@
     align-items: center;
     scroll-margin-top: 6.5rem;
 
-    > a {
+    >a {
         color: var(--primary-text-color);
         opacity: 0.7;
         margin-inline-start: 1rem;
@@ -123,7 +123,7 @@
         @include focus-visible();
     }
 
-    > .doc-section-label-badge {
+    >.doc-section-label-badge {
         margin-inline-start: 0.5rem;
     }
 
@@ -132,7 +132,7 @@
     }
 
     &:hover {
-        > a {
+        >a {
             display: block;
 
             &:hover {
@@ -143,7 +143,7 @@
 }
 
 .doc-section-description {
-    > p {
+    >p {
         font-size: 1.125rem;
 
         i {
@@ -157,6 +157,14 @@
 
     li {
         font-size: 1.125rem;
+
+        i {
+            @include mark();
+        }
+
+        a {
+            @include doc-link();
+        }
     }
 }
 
@@ -170,22 +178,27 @@
     margin-bottom: 1rem;
 }
 
-.doc-section-nav {
+.doc-section-nav-container {
     position: sticky;
     top: 6rem;
     right: 0;
     width: 14rem;
-    max-height: calc(100vh - 15rem);
-    list-style: none;
     margin: 0;
     padding-block: 0.25rem;
     padding-inline: 0;
     margin-inline-start: 4rem;
-    overflow-y: auto;
-    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
     align-self: flex-start;
+    max-height: calc(100vh - 14rem);
+}
 
-    > .navbar-item {
+.doc-section-nav {
+    list-style: none;
+    overflow-y: scroll;
+    overflow-x: hidden;
+
+    >.navbar-item {
         .navbar-item-content {
             border-inline-start: 1px solid var(--border-color);
             padding-inline-start: .25rem;
@@ -198,7 +211,7 @@
     }
 
     .navbar-item {
-        > .navbar-item-content {
+        >.navbar-item-content {
             display: flex;
 
             button {
@@ -230,7 +243,7 @@
         }
 
         &.active-navbar-item {
-            > .navbar-item-content {
+            >.navbar-item-content {
                 border-color: var(--primary-text-color);
 
                 button {
@@ -282,7 +295,7 @@
     right: .75rem;
     gap: .5rem;
     display: none;
-    background: rgba(255,255,255,.05);
+    background: rgba(255, 255, 255, .05);
     border-radius: 10px;
     padding: 2px;
     backdrop-filter: blur(6px);
@@ -299,7 +312,7 @@
         cursor: pointer;
 
         &:hover {
-            background-color: rgba(255,255,255,.1);
+            background-color: rgba(255, 255, 255, .1);
             color: var(--code-button-text-color);
         }
 
@@ -370,7 +383,8 @@
                 }
             }
 
-            .doc-option-name, i:not(.pi) {
+            .doc-option-name,
+            i:not(.pi) {
                 font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, Liberation Mono, monospace;
                 position: relative;
                 scroll-margin-top: 6.5rem;
@@ -407,7 +421,8 @@
             }
 
             .doc-option-default,
-            .doc-option-returnType {
+            .doc-option-return-type,
+            .doc-option-css-variable {
                 font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, Liberation Mono, monospace;
                 font-weight: 400;
                 font-style: normal;
@@ -421,6 +436,10 @@
                 border-color: var(--border-color);
                 background-color: var(--card-background);
                 color: var(--text-secondary-color);
+            }
+
+            .doc-option-css-variable {
+                white-space: nowrap;
             }
 
             .doc-option-parameter-name {
@@ -475,6 +494,36 @@
             .doc-ptoption-text:hover {
                 cursor: default;
             }
+        }
+    }
+}
+
+.doc-preset-table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 640px;
+    margin-bottom: 1.5rem;
+
+    th {
+        border-bottom: 1px solid var(--border-color);
+        padding-block: .75rem;
+        padding-inline: 1rem;
+        text-align: start;
+        text-transform: capitalize;
+    }
+
+    td {
+        padding-block: .75rem;
+        padding-inline: 1rem;
+        border-bottom: 1px solid var(--border-color);
+        white-space: pre-line;
+        line-height: 1.5;
+        scroll-margin-top: 6.5rem;
+
+        &:first-child {
+            color: var(--primary-text-color);
+            font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, Liberation Mono, monospace;
+            font-weight: 600;
         }
     }
 }

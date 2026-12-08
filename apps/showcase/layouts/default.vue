@@ -1,15 +1,18 @@
 <template>
     <div :class="containerClass" :data-p-theme="$appState.theme">
-        <AppNews />
         <AppTopBar @menubutton-click="onMenuButtonClick" />
-        <div :class="['layout-mask', { 'layout-mask-active': sidebarActive }]" @click="onMaskClick"></div>
+        <Transition name="px-modal">
+            <div v-if="sidebarActive" class="layout-mask" @click="onMaskClick"></div>
+        </Transition>
         <div class="layout-content">
             <app-menu :active="sidebarActive" />
             <div class="layout-content-slot">
                 <slot></slot>
             </div>
         </div>
-        <AppDesigner />
+        <ClientOnly fallback-tag="div" fallback="Theme Designer">
+            <AppDesigner />
+        </ClientOnly>
         <AppFooter />
         <Toast />
         <Toast position="top-left" group="tl" />
